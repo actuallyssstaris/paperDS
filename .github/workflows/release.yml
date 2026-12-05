@@ -374,11 +374,11 @@ jobs:
           merge-multiple: true
           path: dist
 
-      - name: All fourteen cores arrived
+      - name: All fifteen cores arrived
         run: |
           ls -la dist/
           n=$(ls dist/*.so 2>/dev/null | wc -l)
-          [ "$n" -eq 14 ] || { echo "FAIL: $n cores in dist/, expected 14"; exit 1; }
+          [ "$n" -eq 15 ] || { echo "FAIL: $n cores in dist/, expected 15"; exit 1; }
           echo "ok: 14 cores"
 
       # Builds koboy-arm and koboy-probe-arm (and FBInk under them), then the
