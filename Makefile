@@ -316,6 +316,12 @@ $(CORE_GBA_SO):
 
 core-gba: $(CORE_GBA_SO)
 
+CORE_NDS_SO := dist/desmume2015_libretro.so
+$(CORE_NDS_SO):
+	CROSS=$(CROSS) OUT=$@ sh scripts/build-nds-core.sh kobo
+
+core-nds: $(CORE_NDS_SO)
+
 # EVERY CORE SHIPS IN THE MAIN PACKAGE. That is one archive for fifteen
 # systems, and it is a REVERSAL: arcade shipped separately for most of this
 # project's life, behind a `fbneo-dist` target that no longer exists.
@@ -350,7 +356,7 @@ $(CORE_FBNEO_SO):
 
 core-fbneo: $(CORE_FBNEO_SO)
 .PHONY: kobo fbink core core-gw core-nes core-pm core-ws core-ngp \
-        core-a26 core-col core-int core-sms core-snes core-pce core-gba \
+        core-a26 core-col core-int core-sms core-snes core-pce core-gba core-nds \
         core-fbneo
 
 # ------------------------------------------------------------------ packaging
@@ -361,7 +367,7 @@ core-fbneo: $(CORE_FBNEO_SO)
 
 dist: kobo $(CORE_SO) $(CORE_GW_SO) $(CORE_NES_SO) $(CORE_PM_SO) $(CORE_WS_SO) $(CORE_NGP_SO) \
       $(CORE_A26_SO) $(CORE_COL_SO) $(CORE_INT_SO) $(CORE_SMS_SO) \
-      $(CORE_SNES_SO) $(CORE_PCE_SO) $(CORE_GBA_SO) $(CORE_FBNEO_SO) | build
+      $(CORE_SNES_SO) $(CORE_PCE_SO) $(CORE_GBA_SO) $(CORE_NDS_SO) $(CORE_FBNEO_SO) | build
 	rm -rf build/pkg && mkdir -p build/pkg/.adds/koboy
 	cp build/koboy-arm           build/pkg/.adds/koboy/koboy
 	cp scripts/koboy.sh          build/pkg/.adds/koboy/
@@ -382,6 +388,7 @@ dist: kobo $(CORE_SO) $(CORE_GW_SO) $(CORE_NES_SO) $(CORE_PM_SO) $(CORE_WS_SO) $
 	cp $(CORE_SNES_SO)           build/pkg/.adds/koboy/
 	cp $(CORE_PCE_SO)            build/pkg/.adds/koboy/
 	cp $(CORE_GBA_SO)            build/pkg/.adds/koboy/
+	cp $(CORE_NDS_SO)            build/pkg/.adds/koboy/
 	cp $(CORE_FBNEO_SO)          build/pkg/.adds/koboy/
 	# `kobo` (a prerequisite above) now always produces build/koboy-probe-arm
 	# too, so this branch is normally taken -- kept as a guard rather than an

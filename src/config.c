@@ -320,6 +320,8 @@ static const struct { const char *ext; const char *core; int ceiling; } g_core_b
        full speed) -- docs/FOLLOWUPS.md #87, whose remedy is the divisor, not a
        smaller picture for the whole library. */
     { ".gba", "gpsp_libretro.so", 4 }, /* Game Boy Advance, gpSP -- ceiling above */
+    /* nds: 256x384 stacked, capped at 2x to keep video_submit cheap */
+    { ".nds", "desmume2015_libretro.so", 2 },
     /* THE FIRST EXTENSION HERE THAT IS NOT A SYSTEM'S OWN. An arcade "ROM" is
        a ZIP of one PCB's EPROM dumps, CRC-checked against the emulator's dat,
        so .zip says "archive", not "Namco board".
@@ -430,6 +432,7 @@ int config_layout_for_rom(const char *rom_path)
     if (!rom_path || !*rom_path) return KOBOY_LAYOUT_DMG;
     if (ends_with_ext(rom_path, ".mgw")) return KOBOY_LAYOUT_LCD;
     if (ends_with_ext(rom_path, ".sfc")) return KOBOY_LAYOUT_LCD;
+    if (ends_with_ext(rom_path, ".nds")) return KOBOY_LAYOUT_LCD;
     if (ends_with_ext(rom_path, ".smc")) return KOBOY_LAYOUT_LCD;
     if (ends_with_ext(rom_path, ".md"))  return KOBOY_LAYOUT_LCD;
     /* THE GBA IS HERE FOR A DIFFERENT REASON: its pad FITS the DMG faceplate
@@ -556,7 +559,8 @@ void config_lcd_pad_for_rom(koboy_layout *l, const char *rom_path)
        fallback, so the whole map reads in one place and a test can assert a
        .sfc really was recognised here -- an empty field is indistinguishable
        from "no case matched". */
-    if (ends_with_ext(rom_path, ".sfc") || ends_with_ext(rom_path, ".smc")) {
+    if (ends_with_ext(rom_path, ".sfc") || ends_with_ext(rom_path, ".smc")
+        || ends_with_ext(rom_path, ".nds")) {
         /* The DIAMOND is left as the zero: a SNES pad IS this diamond -- X
            top, Y left, A right, B bottom -- so there is nothing to override. */
         snprintf(l->lcd.x, sizeof l->lcd.x, "%s", "X");

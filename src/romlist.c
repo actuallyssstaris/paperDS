@@ -99,6 +99,7 @@ bool romlist_is_rom(const char *name)
         /* .gba is the least contested extension here: 1693 files in the
            owner's tree, every one ending .gba. Nothing left out. */
         || ends_with_ci(name, ".gba")
+        || ends_with_ci(name, ".nds")
         /* .zip is a CONTAINER rather than a system, listed because nothing
            else koboy ships can open a zip, so there is no file this row could
            steal (config_core_for_rom carries the full argument). In practice a

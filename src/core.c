@@ -115,6 +115,15 @@ static bool env_cb(unsigned cmd, void *data)
         if (!strcmp(v->key, "gambatte_gbc_color_correction")) {
             v->value = "disabled"; return true;
         }
+        /* nds: absolute stylus, stacked screens, no gap (pointer maps to the
+           whole game rect), jit on, frameskip 2 since the panel can't keep up */
+        if (!strcmp(v->key, "desmume_pointer_type"))    { v->value = "touch"; return true; }
+        if (!strcmp(v->key, "desmume_pointer_mouse"))   { v->value = "enabled"; return true; }
+        if (!strcmp(v->key, "desmume_screens_layout"))  { v->value = "top/bottom"; return true; }
+        if (!strcmp(v->key, "desmume_screens_gap"))     { v->value = "0"; return true; }
+        if (!strcmp(v->key, "desmume_cpu_mode"))        { v->value = "jit"; return true; }
+        if (!strcmp(v->key, "desmume_frameskip"))       { v->value = "2"; return true; }
+        if (!strcmp(v->key, "desmume_advanced_timing")) { v->value = "disabled"; return true; }
         /* PokeMini renders its 96x64 panel through an INTERNAL upscaler,
            default 4x, and bakes a "Dot Matrix" LCD filter in at any scale
            above 1. Both are wrong here, MEASURED:

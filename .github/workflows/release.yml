@@ -208,6 +208,7 @@ jobs:
           - { pin: snes9x2005, target: core-snes,  so: snes9x2005_libretro.so,        script: build-snes-core.sh }
           - { pin: pce,        target: core-pce,   so: mednafen_pce_fast_libretro.so, script: build-pce-core.sh }
           - { pin: gpsp,       target: core-gba,   so: gpsp_libretro.so,              script: build-gba-core.sh }
+          - { pin: desmume2015, target: core-nds, so: desmume2015_libretro.so,       script: build-nds-core.sh }
           # FBNeo is the long pole of the whole workflow: ~40 MB of core built
           # from hundreds of arcade drivers. It gets the same 180-minute
           # timeout as everyone else because it is the one that needs it, and

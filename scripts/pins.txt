@@ -48,6 +48,7 @@ gpgx                        https://github.com/libretro/Genesis-Plus-GX         
 snes9x2005                  https://github.com/libretro/snes9x2005                      deb49d80d1836e3e737480a326e31a54c46c04ae
 pce                         https://github.com/libretro/beetle-pce-fast-libretro        bebe2b13a840fbfd45cb501f5cd0efe01bdb1735
 gpsp                        https://github.com/libretro/gpsp                            8d268a6bb2cd799f8f2791ebb544a7ef550cfc6f
+desmume2015                 https://github.com/libretro/desmume2015                  422b688009ccb9f2917c086a8fe79c8cecb030ae
 # Arcade. This revision was already pinned before this file existed, in
 # build-fbneo-core.sh's own FBNEO_REV, because an arcade romset is checked
 # member by member against the emulator's database and a set built for a

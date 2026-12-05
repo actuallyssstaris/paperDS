@@ -13,6 +13,7 @@ koboy lists them at startup and picks the core from the extension:
 .sfc/.smc use snes9x2005 (SNES),
 .pce uses mednafen_pce_fast (PC Engine / TurboGrafx-16),
 .gba uses gpSP (Game Boy Advance),
+.nds uses desmume2015 (Nintendo DS),
 .zip uses fbneo (arcade) -- SEE BELOW, and see README-fbneo.txt.
 
 EXTENSIONS THAT ARE DELIBERATELY NOT LISTED. If a file you expect
