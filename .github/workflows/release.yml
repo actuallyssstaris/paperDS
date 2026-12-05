@@ -89,7 +89,12 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout (sha256 repo)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
       - id: v
         run: |
           mk=$(tr -d '[:space:]' < VERSION 2>/dev/null)
@@ -216,7 +221,12 @@ jobs:
           # step with the matrix.
           - { pin: fbneo,      target: core-fbneo, so: fbneo_libretro.so,             script: build-fbneo-core.sh }
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout (sha256 repo)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
 
       # THE CACHE KEY IS THE PINNED COMMIT PLUS THE BUILD RECIPE, and that is
       # the whole design: those two things decide the bytes of the .so, so a
@@ -303,7 +313,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout (sha256 repo)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
 
       - uses: actions/cache/restore@v4
         with:
