@@ -1,0 +1,88 @@
+diff --git a/desmume/Makefile.libretro b/desmume/Makefile.libretro
+index 6a05924..f356c1d 100644
+--- a/desmume/Makefile.libretro
++++ b/desmume/Makefile.libretro
+@@ -325,7 +325,7 @@ include Makefile.common
+ ifeq ($(DEBUG), 1)
+    CXXFLAGS += -O0 -g
+ else
+-   CXXFLAGS += -O2 -DNDEBUG
++   CXXFLAGS += -O3 -DNDEBUG -fomit-frame-pointer
+ endif
+ 
+ ifeq ($(RETRO_PROFILE),1)
+diff --git a/desmume/src/SPU.cpp b/desmume/src/SPU.cpp
+index 408a9d2..4a14289 100644
+--- a/desmume/src/SPU.cpp
++++ b/desmume/src/SPU.cpp
+@@ -1407,16 +1407,16 @@ static void SPU_MixAudio(SPU_struct *SPU, int length)
+          switch(chan->format)
+          {
+             case 0:
+-               ___SPU_ChanUpdate<0>(true, SPU, chan);
++               ___SPU_ChanUpdate<0>(false, SPU, chan);
+                break;
+             case 1:
+-               ___SPU_ChanUpdate<1>(true, SPU, chan);
++               ___SPU_ChanUpdate<1>(false, SPU, chan);
+                break;
+             case 2:
+-               ___SPU_ChanUpdate<2>(true, SPU, chan);
++               ___SPU_ChanUpdate<2>(false, SPU, chan);
+                break;
+             case 3:
+-               ___SPU_ChanUpdate<3>(true, SPU, chan);
++               ___SPU_ChanUpdate<3>(false, SPU, chan);
+                break;
+          }
+ 		}
+diff --git a/desmume/src/utils/arm_arm/arm_gen.cpp b/desmume/src/utils/arm_arm/arm_gen.cpp
+index d80d29a..5acd00d 100644
+--- a/desmume/src/utils/arm_arm/arm_gen.cpp
++++ b/desmume/src/utils/arm_arm/arm_gen.cpp
+@@ -212,7 +212,9 @@ void code_pool::alu_op(AG_ALU_OP op, reg_t rd, reg_t rn,
+                        const alu2& arg, AG_COND cond)
+ {
+    assert(op < OPINVALID);
+-   insert_instruction( (op << 20) | (rn << 16) | (rd << 12) | arg.encoding, cond );
++   uint32_t n = (op >= MOV && op != BIC && op != BICS) ? 0u : (uint32_t)rn;
++   uint32_t d = (op >= TST && op <= CMN) ? 0u : (uint32_t)rd;
++   insert_instruction( (op << 20) | (n << 16) | (d << 12) | arg.encoding, cond );
+ }
+ 
+ void code_pool::mem_op(AG_MEM_OP op, reg_t rd, reg_t rn, const mem2& arg,
+diff --git a/desmume/src/utils/arm_arm/arm_gen.h b/desmume/src/utils/arm_arm/arm_gen.h
+index 05fb995..395631e 100644
+--- a/desmume/src/utils/arm_arm/arm_gen.h
++++ b/desmume/src/utils/arm_arm/arm_gen.h
+@@ -148,22 +148,22 @@ class code_pool
+       void rsc (reg_t rd,           const alu2& arg, AG_COND cond = AL) { alu_op(RSC , rd, rd, arg, cond); }
+       void rscs(reg_t rd, reg_t rn, const alu2& arg, AG_COND cond = AL) { alu_op(RSCS, rd, rn, arg, cond); }
+       void rscs(reg_t rd,           const alu2& arg, AG_COND cond = AL) { alu_op(RSCS, rd, rd, arg, cond); }
+-      void tst (          reg_t rn, const alu2& arg, AG_COND cond = AL) { alu_op(TST , rn, rn, arg, cond); } // 1
+-      void teq (          reg_t rn, const alu2& arg, AG_COND cond = AL) { alu_op(TEQ , rn, rn, arg, cond); } // 1
+-      void cmp (          reg_t rn, const alu2& arg, AG_COND cond = AL) { alu_op(CMP , rn, rn, arg, cond); } // 1
+-      void cmn (          reg_t rn, const alu2& arg, AG_COND cond = AL) { alu_op(CMN , rn, rn, arg, cond); } // 1
++      void tst (          reg_t rn, const alu2& arg, AG_COND cond = AL) { alu_op(TST, 0, rn, arg, cond); } // 1
++      void teq (          reg_t rn, const alu2& arg, AG_COND cond = AL) { alu_op(TEQ, 0, rn, arg, cond); } // 1
++      void cmp (          reg_t rn, const alu2& arg, AG_COND cond = AL) { alu_op(CMP, 0, rn, arg, cond); } // 1
++      void cmn (          reg_t rn, const alu2& arg, AG_COND cond = AL) { alu_op(CMN, 0, rn, arg, cond); } // 1
+       void orr (reg_t rd, reg_t rn, const alu2& arg, AG_COND cond = AL) { alu_op(ORR , rd, rn, arg, cond); }
+       void orr (reg_t rd,           const alu2& arg, AG_COND cond = AL) { alu_op(ORR , rd, rd, arg, cond); }
+       void orrs(reg_t rd, reg_t rn, const alu2& arg, AG_COND cond = AL) { alu_op(ORRS, rd, rn, arg, cond); }
+       void orrs(reg_t rd,           const alu2& arg, AG_COND cond = AL) { alu_op(ORRS, rd, rd, arg, cond); }
+-      void mov (reg_t rd,           const alu2& arg, AG_COND cond = AL) { alu_op(MOV , rd, rd, arg, cond); } // 2
+-      void movs(reg_t rd,           const alu2& arg, AG_COND cond = AL) { alu_op(MOVS, rd, rd, arg, cond); } // 2
++      void mov (reg_t rd,           const alu2& arg, AG_COND cond = AL) { alu_op(MOV, rd, 0, arg, cond); } // 2
++      void movs(reg_t rd,           const alu2& arg, AG_COND cond = AL) { alu_op(MOVS, rd, 0, arg, cond); } // 2
+       void bic (reg_t rd, reg_t rn, const alu2& arg, AG_COND cond = AL) { alu_op(BIC , rd, rn, arg, cond); }
+       void bic (reg_t rd,           const alu2& arg, AG_COND cond = AL) { alu_op(BIC , rd, rd, arg, cond); }
+       void bics(reg_t rd, reg_t rn, const alu2& arg, AG_COND cond = AL) { alu_op(BICS, rd, rn, arg, cond); }
+       void bics(reg_t rd,           const alu2& arg, AG_COND cond = AL) { alu_op(BICS, rd, rd, arg, cond); }
+-      void mvn (reg_t rd,           const alu2& arg, AG_COND cond = AL) { alu_op(MVN , rd, rd, arg, cond); } // 2
+-      void mvns(reg_t rd,           const alu2& arg, AG_COND cond = AL) { alu_op(MVNS, rd, rd, arg, cond); } // 2
++      void mvn (reg_t rd,           const alu2& arg, AG_COND cond = AL) { alu_op(MVN, rd, 0, arg, cond); } // 2
++      void mvns(reg_t rd,           const alu2& arg, AG_COND cond = AL) { alu_op(MVNS, rd, 0, arg, cond); } // 2
+ 
+       // Code Gen: Memory
+       void mem_op(AG_MEM_OP op, reg_t rd, reg_t rn, const mem2& arg, AG_MEM_FLAGS flags = MEM_NONE, AG_COND cond = AL);

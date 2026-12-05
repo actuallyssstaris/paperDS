@@ -236,7 +236,7 @@ jobs:
         run: |
           rev=$(awk -v n='${{ matrix.pin }}' '$1 == n { print $3; exit }' scripts/pins.txt)
           [ -n "$rev" ] || { echo "FAIL: no pin for '${{ matrix.pin }}' in scripts/pins.txt"; exit 1; }
-          recipe=$(cat "scripts/${{ matrix.script }}" scripts/pins.sh scripts/verify-core.sh | sha256sum | cut -c1-16)
+          recipe=$(cat "scripts/${{ matrix.script }}" scripts/pins.sh scripts/verify-core.sh scripts/patches/* | sha256sum | cut -c1-16)
           echo "rev=$rev"       >> "$GITHUB_OUTPUT"
           echo "recipe=$recipe" >> "$GITHUB_OUTPUT"
 

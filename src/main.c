@@ -858,6 +858,9 @@ int main(int argc, char **argv)
         say("koboy: faceplate %s%s\n", layout_name(cfg.layout_mode), extras);
     }
 
+    /* desmume fopen()s its .dsv here without checking, then fseek()s the NULL:
+       a missing save dir is a segfault on the first save write. */
+    mkdir(cfg.save_dir, 0777);
     core = core_open(cfg.core_path, cfg.save_dir, err, sizeof err);
     if (!core) {
         /* A MISSING CORE IS A FAILED LOAD, not a broken installation: the core
@@ -1361,6 +1364,12 @@ int main(int argc, char **argv)
 
         uint64_t t0 = pf->now_us(pf->ctx);
         core_run_frame(core);
+        {   /* PAPERDS_SHOT_EVERY=N: screenshot every N core frames, for
+               unattended runs (the menu can't be reached mid-game by script). */
+            static long every = -1; static unsigned long n;
+            if (every < 0) { const char *e = getenv("PAPERDS_SHOT_EVERY"); every = e ? atol(e) : 0; }
+            if (every > 0 && ++n % (unsigned long)every == 0) shot_armed = true;
+        }
         stats_add(&stats, KOBOY_STAGE_CORE, pf->now_us(pf->ctx) - t0);
 
         /* SOME CORES DO NOT KNOW THEIR GEOMETRY UNTIL INSIDE retro_run().

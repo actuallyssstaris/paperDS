@@ -184,7 +184,7 @@ int screen_main_menu(koboy_platform *pf, koboy_input *in, uint8_t *panel,
     static const char *const items[MAIN_COUNT] = { "RECENT", "ALL GAMES", "QUIT" };
 
     koboy_ui_list list;
-    ui_list_init(&list, "KOBOY", items, MAIN_COUNT,
+    ui_list_init(&list, "PAPERDS", items, MAIN_COUNT,
                  KOBOY_CHROME_MARGIN, KOBOY_CHROME_MARGIN,
                  pw - 2 * KOBOY_CHROME_MARGIN, ph - 2 * KOBOY_CHROME_MARGIN);
 

@@ -653,12 +653,12 @@ static void chrome_render_lcd(uint8_t *fb, int stride, const koboy_profile *p,
         int avail_h = deco_y1 - deco_y0;
         int word_px = 1;
         while (word_px < 5 &&
-              text_measure("koboy", word_px + 1) <= c.menu.w &&
+              text_measure("paperds", word_px + 1) <= c.menu.w &&
               TEXT_GLYPH_H * (word_px + 1) <= avail_h - 2)
             word_px++;
         text_draw_centred_at(fb, stride, W, H, c.menu.x + c.menu.w / 2,
                              deco_y0 + (avail_h - TEXT_GLYPH_H * word_px) / 2,
-                             "koboy", word_px, DARK);
+                             "paperds", word_px, DARK);
     }
 }
 
@@ -825,12 +825,12 @@ void chrome_render(uint8_t *fb, int stride, const koboy_profile *p,
         int word_avail_w = W - 2 * pad;
         int word_px = 1;
         while (word_px < 6 &&
-              text_measure("koboy", word_px + 1) <= word_avail_w &&
+              text_measure("paperds", word_px + 1) <= word_avail_w &&
               TEXT_GLYPH_H * (word_px + 1) <= avail_h - 2)
             word_px++;
         int word_x = pad;
         int word_y = deco_y0 + (avail_h - TEXT_GLYPH_H * word_px) / 2;
-        text_draw(fb, stride, W, H, word_x, word_y, "koboy", word_px, DARK);
+        text_draw(fb, stride, W, H, word_x, word_y, "paperds", word_px, DARK);
     }
 
     /* The cross, at the DMG layout's permille position. chrome_controls_top's

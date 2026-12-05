@@ -116,14 +116,21 @@ static bool env_cb(unsigned cmd, void *data)
             v->value = "disabled"; return true;
         }
         /* nds: absolute stylus, stacked screens, no gap (pointer maps to the
-           whole game rect), jit on, frameskip 2 since the panel can't keep up */
+           whole game rect), jit on, frameskip 3: e-ink shows ~6 fps, rendering more is wasted */
         if (!strcmp(v->key, "desmume_pointer_type"))    { v->value = "touch"; return true; }
         if (!strcmp(v->key, "desmume_pointer_mouse"))   { v->value = "enabled"; return true; }
         if (!strcmp(v->key, "desmume_screens_layout"))  { v->value = "top/bottom"; return true; }
         if (!strcmp(v->key, "desmume_screens_gap"))     { v->value = "0"; return true; }
         if (!strcmp(v->key, "desmume_cpu_mode"))        { v->value = "jit"; return true; }
-        if (!strcmp(v->key, "desmume_frameskip"))       { v->value = "2"; return true; }
+        if (!strcmp(v->key, "desmume_frameskip"))       { v->value = "3"; return true; }
         if (!strcmp(v->key, "desmume_advanced_timing")) { v->value = "disabled"; return true; }
+        /* speed: rasterise 3D on both A53 cores, longest JIT blocks, native
+           res, skip the edge-mark pass (invisible after dithering anyway) */
+        if (!strcmp(v->key, "desmume_num_cores"))       { v->value = "2"; return true; }
+        if (!strcmp(v->key, "desmume_jit_block_size"))  { v->value = "100"; return true; }
+        if (!strcmp(v->key, "desmume_internal_resolution")) { v->value = "256x192"; return true; }
+        if (!strcmp(v->key, "desmume_gfx_edgemark"))    { v->value = "disabled"; return true; }
+        if (!strcmp(v->key, "desmume_load_to_memory"))  { v->value = "disabled"; return true; }
         /* PokeMini renders its 96x64 panel through an INTERNAL upscaler,
            default 4x, and bakes a "Dot Matrix" LCD filter in at any scale
            above 1. Both are wrong here, MEASURED:

@@ -9,6 +9,9 @@ TARGET="${1:-kobo}"
 SRC="${SRC:-third_party/desmume2015}"
 
 koboy_fetch_pinned desmume2015 "$SRC"
+# speed patch: -O3, and audio channels advance without mixing (no speaker)
+git -C "$SRC" checkout -q -- .
+git -C "$SRC" apply "$(pwd)/scripts/patches/desmume2015-speed.patch"
 
 MK="-C $SRC/desmume -f Makefile.libretro"
 make $MK clean >/dev/null 2>&1 || true
@@ -23,7 +26,8 @@ case "$TARGET" in
         CROSS="${CROSS:-arm-linux-gnueabihf-}"
         OUT="${OUT:-build/desmume2015_libretro_arm.so}"
         export CC="${CROSS}gcc" CXX="${CROSS}g++" AR="${CROSS}ar"
-        export CXXFLAGS="-march=armv7-a -mtune=cortex-a53 -mfpu=neon"
+        # A53-only (Clara Colour/BW, Libra Colour); older i.MX Kobos would SIGILL
+        export CXXFLAGS="-mcpu=cortex-a53 -mfpu=neon-fp-armv8"
         export CFLAGS="$CXXFLAGS -marm -mfloat-abi=hard"
         export LDFLAGS="-static-libgcc -static-libstdc++"
         make $MK platform=armv-hardfloat-neon -j"$(nproc)"

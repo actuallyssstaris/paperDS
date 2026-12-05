@@ -178,6 +178,10 @@ host: build/koboy build/stub_core.so
 CROSS ?= arm-linux-gnueabihf-
 
 ARM_FLAGS := -march=armv7-a -mfpu=neon -mfloat-abi=hard
+# the frontend itself: A53 only, -O3 so video_submit (the hot loop) vectorises
+PAPERDS_ARM_OPT := -O3 -mcpu=cortex-a53 -mfpu=neon-fp-armv8 -mfloat-abi=hard -ftree-vectorize
+# the frontend itself: A53 only, -O3 so video_submit (the hot loop) vectorises
+PAPERDS_ARM_OPT := -O3 -mcpu=cortex-a53 -mfpu=neon-fp-armv8 -mfloat-abi=hard -ftree-vectorize
 FBINK_DIR := third_party/fbink
 FBINK_LIB := $(FBINK_DIR)/Release/libfbink.a
 
@@ -189,7 +193,7 @@ $(FBINK_LIB):
 fbink: $(FBINK_LIB)
 
 build/koboy-arm: src/main.c src/platform_kobo.c $(SRC) $(HDR) $(FBINK_LIB) | build
-	$(CROSS)gcc $(CFLAGS) $(ARM_FLAGS) $(INC) -I$(FBINK_DIR) -DKOBOY_PLATFORM_KOBO \
+	$(CROSS)gcc $(CFLAGS) $(ARM_FLAGS) $(PAPERDS_ARM_OPT) $(INC) -I$(FBINK_DIR) -DKOBOY_PLATFORM_KOBO \
 	    -o $@ src/main.c src/platform_kobo.c $(SRC) $(FBINK_LIB) -ldl -lm
 
 # koboy-probe is self-contained -- it never touches config.c/video.c/etc, only
