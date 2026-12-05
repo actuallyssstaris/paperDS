@@ -26,7 +26,7 @@ koboy_gray_map video_gray_map_clamp(int m);
 /* The ini/menu spelling of a map, and the reverse. _name never returns NULL
    (an out-of-range map names the default), so main.c builds a menu label
    without a null check. _parse returns false and touches nothing for an
-   unknown name, so a typo in koboy.ini keeps the previous value instead of
+   unknown name, so a typo in paperds.ini keeps the previous value instead of
    silently becoming map 0. */
 const char *video_gray_map_name(koboy_gray_map m);
 bool        video_gray_map_parse(const char *s, koboy_gray_map *out);

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Device smoke test. Requires DEV=<ip> and a deployed .adds/koboy.
+# Device smoke test. Requires DEV=<ip> and a deployed .adds/paperds.
 #
 # Nickel MUST be stopped first: it holds EVIOCGRAB on event0/1/2, so no other
 # process can read input at all while it runs.
@@ -76,9 +76,9 @@ $R "pkill -f '$NICKEL_PAT' || true
 # AUTO. AUTO is the default because forcing DU4 -- a non-flashing waveform that
 # cannot erase -- left a Game Boy sprite's previous position on the panel, and
 # the EPDC driver is the only party that can see which updates are erasing.
-out=$($R 'cd /mnt/onboard/.adds/koboy && ./koboy --frames 300 --selftest 2>&1' || true)
+out=$($R 'cd /mnt/onboard/.adds/paperds && ./koboy --frames 300 --selftest 2>&1' || true)
 echo "$out"
-forced=$($R 'cd /mnt/onboard/.adds/koboy && ./koboy --frames 60 --selftest --waveform du4 2>&1' || true)
+forced=$($R 'cd /mnt/onboard/.adds/paperds && ./koboy --frames 60 --selftest --waveform du4 2>&1' || true)
 
 echo "$out" | grep -q "panel=1264x1680"  || { echo "FAIL: panel not detected"; exit 1; }
 echo "$out" | grep -q "presented="        || { echo "FAIL: no frames presented"; exit 1; }

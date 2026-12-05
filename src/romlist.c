@@ -168,7 +168,7 @@ static void acc_push(scan_acc *acc, const char *name, int kind)
            not exist, so the row would look present in the browser but fail
            to open -- worse than leaving it out. */
         acc->hidden++;
-        fprintf(stderr, "koboy: name too long (>= %d bytes), skipping: %s\n",
+        fprintf(stderr, "paperds: name too long (>= %d bytes), skipping: %s\n",
                 ROMLIST_NAME, name);
         return;
     }
@@ -305,9 +305,9 @@ static int scan_at(koboy_romlist *rl, const char *root, const char *sub)
     rl->hidden = acc.hidden + extra_hidden;
     if (rl->hidden > 0)
         /* The user's only diagnostic for a truncated listing is the overflow
-           ROW appended to item_ptr below -- they never see koboy.log. This
+           ROW appended to item_ptr below -- they never see paperds.log. This
            line is the extra detail a developer with SSH gets. */
-        fprintf(stderr, "koboy: %d entr%s not shown (%s)\n",
+        fprintf(stderr, "paperds: %d entr%s not shown (%s)\n",
                 rl->hidden, rl->hidden == 1 ? "y" : "ies", rl->dir);
 
     rl->ent = acc.ent;

@@ -343,7 +343,7 @@ core-nds: $(CORE_NDS_SO)
 # user found the other download.
 #
 # So the size is now the USER'S choice instead of the packager's: deleting
-# `.adds/koboy/fbneo_libretro.so` reclaims 39 MB on the card and costs arcade
+# `.adds/paperds/fbneo_libretro.so` reclaims 39 MB on the card and costs arcade
 # support and nothing else. The README says so.
 #
 # `core-fbneo` remains, and it is the target for rebuilding just this core.
@@ -366,46 +366,47 @@ core-fbneo: $(CORE_FBNEO_SO)
 # ------------------------------------------------------------------ packaging
 # The archive unzips onto the device's user partition and touches nothing else:
 # no KoboRoot.tgz, nothing under /usr, nothing the firmware updater will notice.
-# Everything it writes lives in .adds/koboy/, so uninstalling is `rm -rf` of one
+# Everything it writes lives in .adds/paperds/, so uninstalling is `rm -rf` of one
 # directory and a bad build cannot brick anything.
 
 dist: kobo $(CORE_SO) $(CORE_GW_SO) $(CORE_NES_SO) $(CORE_PM_SO) $(CORE_WS_SO) $(CORE_NGP_SO) \
       $(CORE_A26_SO) $(CORE_COL_SO) $(CORE_INT_SO) $(CORE_SMS_SO) \
       $(CORE_SNES_SO) $(CORE_PCE_SO) $(CORE_GBA_SO) $(CORE_NDS_SO) $(CORE_FBNEO_SO) | build
-	rm -rf build/pkg && mkdir -p build/pkg/.adds/koboy
-	cp build/koboy-arm           build/pkg/.adds/koboy/koboy
-	cp scripts/koboy.sh          build/pkg/.adds/koboy/
-	cp scripts/nm-koboy          build/pkg/.adds/koboy/
-	cp scripts/kfmon-koboy.ini   build/pkg/.adds/koboy/
-	cp config/koboy.ini          build/pkg/.adds/koboy/
-	cp README.md TESTED.md       build/pkg/.adds/koboy/
-	cp $(CORE_SO)                build/pkg/.adds/koboy/
-	cp $(CORE_GW_SO)             build/pkg/.adds/koboy/
-	cp $(CORE_NES_SO)            build/pkg/.adds/koboy/
-	cp $(CORE_PM_SO)             build/pkg/.adds/koboy/
-	cp $(CORE_WS_SO)             build/pkg/.adds/koboy/
-	cp $(CORE_NGP_SO)            build/pkg/.adds/koboy/
-	cp $(CORE_A26_SO)            build/pkg/.adds/koboy/
-	cp $(CORE_COL_SO)            build/pkg/.adds/koboy/
-	cp $(CORE_INT_SO)            build/pkg/.adds/koboy/
-	cp $(CORE_SMS_SO)            build/pkg/.adds/koboy/
-	cp $(CORE_SNES_SO)           build/pkg/.adds/koboy/
-	cp $(CORE_PCE_SO)            build/pkg/.adds/koboy/
-	cp $(CORE_GBA_SO)            build/pkg/.adds/koboy/
-	cp $(CORE_NDS_SO)            build/pkg/.adds/koboy/
-	cp $(CORE_FBNEO_SO)          build/pkg/.adds/koboy/
+	rm -rf build/pkg && mkdir -p build/pkg/.adds/paperds
+	cp build/koboy-arm           build/pkg/.adds/paperds/paperds
+	cp scripts/paperds.sh          build/pkg/.adds/paperds/
+	cp scripts/nm-paperds          build/pkg/.adds/paperds/
+	mkdir -p build/pkg/.adds/nm && cp scripts/nm-paperds build/pkg/.adds/nm/paperds
+	cp scripts/kfmon-paperds.ini   build/pkg/.adds/paperds/
+	cp config/paperds.ini          build/pkg/.adds/paperds/
+	cp README.md TESTED.md       build/pkg/.adds/paperds/
+	cp $(CORE_SO)                build/pkg/.adds/paperds/
+	cp $(CORE_GW_SO)             build/pkg/.adds/paperds/
+	cp $(CORE_NES_SO)            build/pkg/.adds/paperds/
+	cp $(CORE_PM_SO)             build/pkg/.adds/paperds/
+	cp $(CORE_WS_SO)             build/pkg/.adds/paperds/
+	cp $(CORE_NGP_SO)            build/pkg/.adds/paperds/
+	cp $(CORE_A26_SO)            build/pkg/.adds/paperds/
+	cp $(CORE_COL_SO)            build/pkg/.adds/paperds/
+	cp $(CORE_INT_SO)            build/pkg/.adds/paperds/
+	cp $(CORE_SMS_SO)            build/pkg/.adds/paperds/
+	cp $(CORE_SNES_SO)           build/pkg/.adds/paperds/
+	cp $(CORE_PCE_SO)            build/pkg/.adds/paperds/
+	cp $(CORE_GBA_SO)            build/pkg/.adds/paperds/
+	cp $(CORE_NDS_SO)            build/pkg/.adds/paperds/
+	cp $(CORE_FBNEO_SO)          build/pkg/.adds/paperds/
 	# `kobo` (a prerequisite above) now always produces build/koboy-probe-arm
 	# too, so this branch is normally taken -- kept as a guard rather than an
 	# unconditional cp so a partial/manual build still packages the emulator
 	# instead of failing outright over a missing, separable deliverable.
 	@if [ -f build/koboy-probe-arm ]; then \
-	    cp build/koboy-probe-arm build/pkg/.adds/koboy/koboy-probe; \
-	    chmod +x build/pkg/.adds/koboy/koboy-probe; \
+	    cp build/koboy-probe-arm build/pkg/.adds/paperds/paperds-probe; \
+	    chmod +x build/pkg/.adds/paperds/paperds-probe; \
 	    echo "dist: including koboy-probe"; \
 	else \
 	    echo "dist: no build/koboy-probe-arm, skipping the probe"; \
 	fi
-	chmod +x build/pkg/.adds/koboy/koboy build/pkg/.adds/koboy/koboy.sh
+	chmod +x build/pkg/.adds/paperds/paperds build/pkg/.adds/paperds/paperds.sh
 	# The browser needs somewhere to look. zip -qrD (below) omits directory
 	# entries entirely, so an empty roms/ would just not be in the archive and
 	# the browser's first run would report a missing directory -- the
@@ -417,8 +418,8 @@ dist: kobo $(CORE_SO) $(CORE_GW_SO) $(CORE_NES_SO) $(CORE_PM_SO) $(CORE_WS_SO) $
 	# linked from the README, and is invisible to anyone reading the repo --
 	# which is where someone decides whether to install this at all. They are
 	# copied, not generated.
-	mkdir -p build/pkg/.adds/koboy/roms
-	cp packaging/roms-README.txt build/pkg/.adds/koboy/roms/README.txt
+	mkdir -p build/pkg/.adds/paperds/roms
+	cp packaging/roms-README.txt build/pkg/.adds/paperds/roms/README.txt
 	# The arcade notes, in the koboy directory rather than in roms/, because
 	# they are about the CORE (which romset revision, which zips are devices
 	# rather than games, where hiscore.dat goes) and not about where to put
@@ -427,7 +428,7 @@ dist: kobo $(CORE_SO) $(CORE_GW_SO) $(CORE_NES_SO) $(CORE_PM_SO) $(CORE_WS_SO) $
 	# still gets asked and every one of them looks like a broken emulator
 	# until it is answered. tests/test_dist.sh asserts three of its facts by
 	# name.
-	cp packaging/README-fbneo.txt build/pkg/.adds/koboy/README-fbneo.txt
+	cp packaging/README-fbneo.txt build/pkg/.adds/paperds/README-fbneo.txt
 	# The ONE entry in this archive that is not hidden. Every payload path
 	# starts with `.adds`, and a leading dot hides the whole package from
 	# Linux file managers, Finder and Explorer alike -- so the archive opens
@@ -438,28 +439,28 @@ dist: kobo $(CORE_SO) $(CORE_GW_SO) $(CORE_NES_SO) $(CORE_PM_SO) $(CORE_WS_SO) $
 	#
 	# Deliberately .md and not .txt: Nickel indexes TXT as a book, so a
 	# README.txt at the drive root would turn up in the owner's library.
-	cp packaging/KOBOY-INSTALL.md build/pkg/KOBOY-INSTALL.md
-	mkdir -p dist && rm -f dist/koboy-$(VERSION).zip
+	cp packaging/PAPERDS-INSTALL.md build/pkg/PAPERDS-INSTALL.md
+	mkdir -p dist && rm -f dist/paperds-$(VERSION).zip
 	# -D omits directory entries: unzip creates the directories it needs from
 	# the file paths, and a bare ".adds/" entry in the listing is exactly the
-	# kind of thing that makes "writes nothing outside .adds/koboy/" hard to
+	# kind of thing that makes "writes nothing outside .adds/paperds/" hard to
 	# check mechanically.
-	cd build/pkg && zip -qrD ../../dist/koboy-$(VERSION).zip .adds KOBOY-INSTALL.md
-	@echo "dist: dist/koboy-$(VERSION).zip"
+	cd build/pkg && zip -qrD ../../dist/paperds-$(VERSION).zip .adds PAPERDS-INSTALL.md
+	@echo "dist: dist/paperds-$(VERSION).zip"
 .PHONY: dist
 
 # The probe's own package: just the probe binary and a README, deployable
-# before the emulator, the core or even koboy.ini exist. This is the growth
+# before the emulator, the core or even paperds.ini exist. This is the growth
 # path for TESTED.md -- someone with a device the author does not own can
 # characterise it without building or even wanting the rest of the project.
 probe-dist: build/koboy-probe-arm | build
-	rm -rf build/probe-pkg && mkdir -p build/probe-pkg/.adds/koboy
-	cp build/koboy-probe-arm    build/probe-pkg/.adds/koboy/koboy-probe
-	cp docs/probe-readme.md     build/probe-pkg/.adds/koboy/README.md
-	chmod +x build/probe-pkg/.adds/koboy/koboy-probe
+	rm -rf build/probe-pkg && mkdir -p build/probe-pkg/.adds/paperds
+	cp build/koboy-probe-arm    build/probe-pkg/.adds/paperds/paperds-probe
+	cp docs/probe-readme.md     build/probe-pkg/.adds/paperds/README.md
+	chmod +x build/probe-pkg/.adds/paperds/paperds-probe
 	# Same hidden-root problem as `dist`; see the note there.
-	cp packaging/KOBOY-INSTALL.md build/probe-pkg/KOBOY-INSTALL.md
-	mkdir -p dist && rm -f dist/koboy-probe-$(VERSION).zip
-	cd build/probe-pkg && zip -qrD ../../dist/koboy-probe-$(VERSION).zip .adds KOBOY-INSTALL.md
-	@echo "probe-dist: dist/koboy-probe-$(VERSION).zip"
+	cp packaging/PAPERDS-INSTALL.md build/probe-pkg/PAPERDS-INSTALL.md
+	mkdir -p dist && rm -f dist/paperds-probe-$(VERSION).zip
+	cd build/probe-pkg && zip -qrD ../../dist/paperds-probe-$(VERSION).zip .adds PAPERDS-INSTALL.md
+	@echo "probe-dist: dist/paperds-probe-$(VERSION).zip"
 .PHONY: probe-dist

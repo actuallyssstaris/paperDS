@@ -830,7 +830,7 @@ TEST_MAIN({
                 CHECK(strcmp(got[i], got[j]) != 0);
 
         /* The ini's own vocabulary, uppercased -- so a photo of the panel and
-           a hand-edited koboy.ini can be compared without a translation
+           a hand-edited paperds.ini can be compared without a translation
            table. Derived from config_wfm_policy_name rather than restated,
            which is what makes this fail if the two ever drift. */
         for (int w = 0; w < KOBOY_WFM_COUNT; w++) {

@@ -336,7 +336,7 @@ TEST_MAIN({
 
     /* Test 5: chrome.h's contract at EVERY scale the resolver can choose, on
        every panel spec §3 supports -- not just at the shipped default 5, which
-       is all it was ever checked at. scale = 0 is documented in koboy.ini as a
+       is all it was ever checked at. scale = 0 is documented in paperds.ini as a
        supported setting ("auto-fit to the largest integer scale that fits"), and
        auto-fit used to reserve only the 8 px bezel margin: on the Libra 2 it
        chose 7 and put 15,677 chrome pixels inside the game rect. The touch zones

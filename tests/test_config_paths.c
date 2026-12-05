@@ -22,8 +22,8 @@ TEST_MAIN({
     /* --- config_join_sibling: the pure half, no /proc dependency --- */
 
     /* A slashless name is joined to the directory. This is the whole fix. */
-    CHECK(config_join_sibling(out, sizeof out, "gambatte_libretro.so", "/mnt/onboard/.adds/koboy"));
-    CHECK(!strcmp(out, "/mnt/onboard/.adds/koboy/gambatte_libretro.so"));
+    CHECK(config_join_sibling(out, sizeof out, "gambatte_libretro.so", "/mnt/onboard/.adds/paperds"));
+    CHECK(!strcmp(out, "/mnt/onboard/.adds/paperds/gambatte_libretro.so"));
     /* Spelled out separately so a regression cannot hide behind the compare
        above being accidentally true: the result must differ from the input. */
     CHECK(strcmp(out, "gambatte_libretro.so") != 0);

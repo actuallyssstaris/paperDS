@@ -21,7 +21,7 @@
  *  gives nothing. It REFUSES to run while Nickel is up and says so, rather
  *  than silently reading nothing and leaving whoever ran it wondering why
  *  every field came back empty -- the trap the original design fell into.
- *  Stopping Nickel first is the caller's job; koboy.sh is the reference. An
+ *  Stopping Nickel first is the caller's job; paperds.sh is the reference. An
  *  earlier design stopped Nickel here, which duplicates the launcher's entire
  *  restore path inside a tool whose job is to write a text file.
  *
@@ -866,7 +866,7 @@ static int run_takeover(void)
         note("  now would read no events and report an empty result, not a hardware\n");
         note("  fact. Stop Nickel first, e.g.:\n");
         note("    killall -TERM nickel hindenburg sickel\n");
-        note("  then re-run --takeover. See scripts/koboy.sh for the full stop/restore\n");
+        note("  then re-run --takeover. See scripts/paperds.sh for the full stop/restore\n");
         note("  sequence used when koboy itself launches.\n");
         return 2;
     }

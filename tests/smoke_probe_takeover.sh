@@ -31,7 +31,7 @@ trap restore EXIT
 $R 'rm -f /mnt/onboard/koboy-probe-*.txt'
 
 echo "== --coexist"
-$R 'cd /mnt/onboard/.adds/koboy && ./koboy-probe --coexist'
+$R 'cd /mnt/onboard/.adds/paperds && ./koboy-probe --coexist'
 coexist_out=$($R 'cat /mnt/onboard/koboy-probe-*.txt')
 for k in device= platform= panel= stride= wfm_fast_ms= touch_slots= touch_transpose= \
          input_node_count= wfm_du4_capable=; do
@@ -45,7 +45,7 @@ $R "pkill -f '$NICKEL_PAT' || true
     sleep 3"
 
 echo "== --takeover"
-$R 'cd /mnt/onboard/.adds/koboy && ./koboy-probe --takeover' || true
+$R 'cd /mnt/onboard/.adds/paperds && ./koboy-probe --takeover' || true
 combined=$($R 'cat /mnt/onboard/koboy-probe-*.txt')
 echo "$combined"
 

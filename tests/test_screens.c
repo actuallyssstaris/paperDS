@@ -553,7 +553,8 @@ TEST_MAIN({
             int si = 0;
             int act = screen_menu(&fp.pf, NULL, panel, fp.stride, PW, PH,
                                   true, KOBOY_GRAY_BALANCED, 3, false,
-                                  KOBOY_WFM_AUTO, 1, script, &si, 1);
+                                  KOBOY_WFM_AUTO, 1, 0, 0, false /* DS rows present */,
+                                  script, &si, 1);
             CHECK_EQ_INT(act, row);
             checked++;
         }
@@ -571,7 +572,7 @@ TEST_MAIN({
             int si = 0;
             CHECK_EQ_INT(screen_menu(&fp.pf, NULL, panel, fp.stride, PW, PH,
                                      false, KOBOY_GRAY_BALANCED, 3, false,
-                                     KOBOY_WFM_AUTO, 1, script, &si, 1),
+                                     KOBOY_WFM_AUTO, 1, -1, -1, false, script, &si, 1),
                          MENU_RESUME);
         }
         /* Every other row still acts when has_states is false: the two rows
@@ -581,7 +582,7 @@ TEST_MAIN({
             int si = 0;
             CHECK_EQ_INT(screen_menu(&fp.pf, NULL, panel, fp.stride, PW, PH,
                                      false, KOBOY_GRAY_BALANCED, 3, false,
-                                     KOBOY_WFM_AUTO, 1, script, &si, 1),
+                                     KOBOY_WFM_AUTO, 1, -1, -1, false, script, &si, 1),
                          MENU_RESET);
         }
 
@@ -594,7 +595,7 @@ TEST_MAIN({
             int si = 0;
             CHECK_EQ_INT(screen_menu(&fp.pf, NULL, panel, fp.stride, PW, PH,
                                      true, KOBOY_GRAY_BALANCED, 3, false,
-                                     KOBOY_WFM_AUTO, 1, script, &si, 1),
+                                     KOBOY_WFM_AUTO, 1, -1, -1, false, script, &si, 1),
                          MENU_RESUME);
         }
         free(panel);
@@ -742,7 +743,7 @@ TEST_MAIN({
         char out[512];
 
         /* A rom_dir that is not there at all. On the device this is a card
-           without .adds/koboy/roms, and it must not read the same as an empty
+           without .adds/paperds/roms, and it must not read the same as an empty
            one: the messages the two produce tell a user different things. */
         {
             int si = 0;
@@ -763,7 +764,7 @@ TEST_MAIN({
            MUTANT: return BROWSE_ERR_DIR from the rl.count == 0 arm -- the two
            answers collapse into one and this check goes red. */
         touch_file(dir, "notes.txt");
-        touch_file(dir, "koboy.ini");
+        touch_file(dir, "paperds.ini");
         {
             int si = 0;
             koboy_input_state script[1] = { lift() };
@@ -1087,7 +1088,7 @@ TEST_MAIN({
         unlink_in(dir, "TETRIS.gb");
         unlink_in(dir, "ZELDA.gbc");
         unlink_in(dir, "notes.txt");
-        unlink_in(dir, "koboy.ini");
+        unlink_in(dir, "paperds.ini");
         rmdir(dir);
         free(panel);
         fakeplat_free(&fp);

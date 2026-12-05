@@ -47,6 +47,8 @@ void config_defaults(koboy_config *c)
     c->key_start = KOBOY_KEY_BTN_TL;
     c->key_select = KOBOY_KEY_BTN_TR;
     c->present_divisor = KOBOY_PRESENT_DIVISOR_DEFAULT;
+    c->color_hold_ms = 400;
+    snprintf(c->wfc_dns, sizeof c->wfc_dns, "%s", PAPERDS_DNS_ALTWFC);
     /* Ghosting mitigation, DISABLED BY DEFAULT -- not an oversight.
        This and full_refresh_permille below were written for forced DU4, which
        cannot erase, so only a periodic flashing GC16 cleared residue. AUTO
@@ -76,7 +78,7 @@ void config_defaults(koboy_config *c)
        cannot see the panel-side cost this is meant to amortise. See
        docs/FOLLOWUPS.md #24 and TESTED.md. */
     c->refresh_fixed_tiles = 40;
-    /* AREA-AWARE PRESENT PACING -- MEASURED. Numbers in config/koboy.ini,
+    /* AREA-AWARE PRESENT PACING -- MEASURED. Numbers in config/paperds.ini,
        method in the v1 design spec's Appendix D. BOTH 0 restores pure
        present_divisor pacing. */
     c->settle_base_ms = KOBOY_SETTLE_BASE_MS_DEFAULT;
@@ -988,6 +990,34 @@ bool config_load(koboy_config *c, const char *path)
             int d = atoi(v);
             if (config_present_divisor_ok(d)) c->present_divisor = d;
         }
+        else if (!strcmp(k, "nds_screens")) {
+            int s = atoi(v);
+            if (s >= 0 && s <= 2) c->nds_screens = s;
+        }
+        else if (!strcmp(k, "nds_color")) {
+            int s = atoi(v);
+            if (s >= 0 && s <= 3) c->nds_color = s;
+        }
+        else if (!strcmp(k, "nds_online"))
+            c->nds_online = !strcmp(v, "true") || !strcmp(v, "1") || !strcmp(v, "on");
+        else if (!strcmp(k, "wfc_dns")) {
+            /* an IPv4 address and nothing else: the core parses it with
+               inet_aton and a hostname would need a resolver it lacks */
+            unsigned a, b, cc, d; char tail;
+            if (sscanf(v, "%u.%u.%u.%u%c", &a, &b, &cc, &d, &tail) == 4 &&
+                a < 256 && b < 256 && cc < 256 && d < 256)
+                snprintf(c->wfc_dns, sizeof c->wfc_dns, "%u.%u.%u.%u", a, b, cc, d);
+        }
+        else if (!strcmp(k, "color_waveform")) {
+            if (!strcmp(v, "clean")) c->color_clean = true;
+            else if (!strcmp(v, "fast")) c->color_clean = false;
+        }
+        else if (!strcmp(k, "color_hold_ms")) {
+            /* below ~200 ms a blinking menu cursor would keep re-flashing the
+               screen in colour; clamp rather than refuse */
+            int s = atoi(v);
+            c->color_hold_ms = s < 200 ? 200 : s > 10000 ? 10000 : s;
+        }
         else if (!strcmp(k, "cleanup_interval")) c->cleanup_interval = atoi(v);
         else if (!strcmp(k, "cleanup_max_ms"))   c->cleanup_max_ms = atoi(v);
         else if (!strcmp(k, "force_dither"))     c->force_dither = as_bool(v, c->force_dither);
@@ -1038,7 +1068,7 @@ bool config_load(koboy_config *c, const char *path)
             c->wfm_fast_policy = wp;
         }
         /* An ini `core=` outranks the ROM's extension (core_explicit in
-           config.h) WITH ONE DATED EXCEPTION: every koboy.ini written before
+           config.h) WITH ONE DATED EXCEPTION: every paperds.ini written before
            choice-by-extension carries a literal `core = gambatte_libretro.so`,
            which v1 shipped uncommented. That records PACKAGING, not preference,
            so honouring it as a pin would silently disable choice-by-extension
@@ -1175,7 +1205,7 @@ bool config_resolve_profile_par(koboy_profile *p, const koboy_config *c,
            `scale = 0` is the ini's word for auto and falls through, which is
            why the > 0 test is not folded into scale_explicit.
 
-           The shipped config/koboy.ini says `scale = 5` and that does NOT
+           The shipped config/paperds.ini says `scale = 5` and that does NOT
            count as explicit (KOBOY_SCALE_LEGACY_DEFAULT), so the ceiling is
            what a device runs -- and it must be, because this fit is fractional
            and full-width with no margin loop under it. Measured: a .sfc is
@@ -1419,6 +1449,61 @@ int config_next_present_divisor(int cur)
     for (int i = 0; i < PRESENT_DIVISOR_LADDER_N; i++)
         if (PRESENT_DIVISOR_LADDER[i] > cur) return PRESENT_DIVISOR_LADDER[i];
     return PRESENT_DIVISOR_LADDER[0];
+}
+
+bool config_save_nds_screens(const char *path, int mode)
+{
+    static const char *const drop[] = { "nds_screens" };
+    char block[96];
+    if (mode < 0 || mode > 2) return false;
+    snprintf(block, sizeof block,
+             "# written by the in-game SCREENS menu entry\nnds_screens = %d\n", mode);
+    return rewrite_ini(path, drop, 1, block);
+}
+
+bool config_save_nds_color(const char *path, int mode)
+{
+    static const char *const drop[] = { "nds_color" };
+    char block[96];
+    if (mode < 0 || mode > 3) return false;
+    snprintf(block, sizeof block,
+             "# written by the in-game COLOUR menu entry\nnds_color = %d\n", mode);
+    return rewrite_ini(path, drop, 1, block);
+}
+
+bool config_save_nds_online(const char *path, bool on, const char *dns)
+{
+    static const char *const drop[] = { "nds_online", "wfc_dns" };
+    char block[160];
+    if (!dns || !*dns) dns = PAPERDS_DNS_ALTWFC;
+    snprintf(block, sizeof block,
+             "# written by the in-game ONLINE menu entry\nnds_online = %s\nwfc_dns = %s\n",
+             on ? "true" : "false", dns);
+    return rewrite_ini(path, drop, 2, block);
+}
+
+int config_online_mode(const koboy_config *c)
+{
+    if (!c->nds_online) return 0;
+    if (!strcmp(c->wfc_dns, PAPERDS_DNS_ALTWFC)) return 1;
+    if (!strcmp(c->wfc_dns, PAPERDS_DNS_KAERU)) return 2;
+    return 3;
+}
+
+void config_online_next(koboy_config *c)
+{
+    switch (config_online_mode(c)) {
+    case 0:
+        c->nds_online = true;
+        snprintf(c->wfc_dns, sizeof c->wfc_dns, "%s", PAPERDS_DNS_ALTWFC);
+        break;
+    case 1:
+        snprintf(c->wfc_dns, sizeof c->wfc_dns, "%s", PAPERDS_DNS_KAERU);
+        break;
+    default:
+        c->nds_online = false;
+        break;
+    }
 }
 
 bool config_save_present_divisor(const char *path, int divisor)

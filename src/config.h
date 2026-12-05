@@ -2,7 +2,7 @@
 #define KOBOY_CONFIG_H
 #include "koboy.h"
 
-/* v1 shipped these two uncommented in config/koboy.ini when gambatte and the
+/* v1 shipped these two uncommented in config/paperds.ini when gambatte and the
    Game Boy were the only choices, so an ini naming exactly them records
    packaging, not preference: config.c does NOT mark them explicit. See the
    `core=` and `scale=` parse sites. */
@@ -16,6 +16,15 @@ typedef struct {
                                     rendered at 480x320 on a 1264x1680 panel.
                                     See config_resolve_profile. */
     int      present_divisor;    /* core frames per presented frame */
+    int      nds_screens;        /* DS: 0 both, 1 top only, 2 bottom only */
+    int      nds_color;          /* DS: colour on still screens. 0 off, 1 top,
+                                    2 bottom, 3 both. Needs a Kaleido panel and
+                                    a 32bpp framebuffer (the launcher keeps it). */
+    bool     nds_online;         /* DS: WFC revival through the built-in NAT */
+    char     wfc_dns[64];        /* DS: DNS server that answers nintendowifi.net */
+    bool     color_clean;        /* GCC16 (flashing, truer) instead of GLRC16 */
+    int      color_hold_ms;      /* how long a screen must stay unchanged before
+                                    it is redrawn in colour */
     int      cleanup_interval;   /* presented frames between game-rect cleanups */
     int      cleanup_max_ms;     /* wall-clock ceiling between cleanups; <=0 off */
     int      wfm_fast_policy;    /* koboy_wfm_policy for KOBOY_REFRESH_FAST */
@@ -47,12 +56,12 @@ typedef struct {
        gray_of guards the range. */
     int      gray_map;
     bool     grab_input;
-    /* Dump every raw touch event into koboy.log. OFF by default and noisy when
+    /* Dump every raw touch event into paperds.log. OFF by default and noisy when
        on -- it exists because a Kobo koboy has never run on is diagnosed by
        what its panel SENDS, and the owner of that Kobo is the only person who
        can capture it. An ini key rather than an environment variable for
-       exactly that reason: koboy.ini is a file they already edit over USB,
-       and koboy.sh is not. */
+       exactly that reason: paperds.ini is a file they already edit over USB,
+       and paperds.sh is not. */
     bool     trace_touch;
     int      dpad_mode;
     int      dpad_deadzone;      /* px */
@@ -179,6 +188,19 @@ int  config_next_present_divisor(int cur);
    a value config_load discards is exactly the menu/file disagreement one key
    exists to prevent. */
 bool config_save_present_divisor(const char *path, int divisor);
+bool config_save_nds_screens(const char *path, int mode);
+bool config_save_nds_color(const char *path, int mode);
+bool config_save_nds_online(const char *path, bool on, const char *dns);
+
+/* The two revival services the ONLINE row offers. AltWFC is the default
+   because it is the one a full Mario Kart DS login was verified against;
+   Kaeru proxies to Wiimmfi, which refused the same login at the time. */
+#define PAPERDS_DNS_ALTWFC "172.104.88.237"
+#define PAPERDS_DNS_KAERU  "178.62.43.212"
+/* 0 off, 1 AltWFC, 2 Wiimmfi via Kaeru, 3 some other server from the ini */
+int  config_online_mode(const koboy_config *c);
+/* OFF -> ALTWFC -> WIIMMFI -> OFF (a custom server goes to OFF first) */
+void config_online_next(koboy_config *c);
 
 /* ---------------------------------------------------------------- MOTION --
    The 1-bit/waveform PAIR: one menu row, two ini keys.

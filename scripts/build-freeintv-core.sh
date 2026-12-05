@@ -12,7 +12,7 @@
 # CP1610 has no reset vector and the core logs "HALT!" every frame; with them
 # every title in the author's 26-file collection boots to gameplay. What it
 # wants, in the directory koboy answers GET_SYSTEM_DIRECTORY with (src/core.c
-# -- that is .adds/koboy/, resolved from koboy.ini's save_dir):
+# -- that is .adds/paperds/, resolved from paperds.ini's save_dir):
 #
 #   exec.bin   8192 bytes   the Executive ROM
 #   grom.bin   2048 bytes   the Graphics ROM (the character set)

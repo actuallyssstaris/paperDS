@@ -1,4 +1,4 @@
-/* koboy: the emulator loop.
+/* paperds: the emulator loop.
  *
  * Everything here is platform-independent: pixels reach the panel as gray8 at
  * final scale and input arrives already normalised to libretro joypad bits,
@@ -27,6 +27,7 @@
 
 #include "calib.h"
 #include "chrome.h"
+#include "colour.h"
 #include "config.h"
 #include "core.h"
 #include "koboy.h"
@@ -50,6 +51,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>       /* strcasecmp */
 #include <sys/stat.h>      /* stat(), for the too-short-to-be-a-cartridge floor */
 #include <unistd.h>
 
@@ -65,12 +67,35 @@ extern koboy_platform *platform_sdl_create(void);
 extern void            platform_sdl_set_panel(koboy_platform *pf, int w, int h);
 #endif
 
-#define DEFAULT_INI "config/koboy.ini"
+#define DEFAULT_INI "config/paperds.ini"
 
 /* koboy_stop is DEFINED IN screens.c (screens.h says why: the screen loops
    poll it, and that file links into test binaries with no main.c). This
    handler is still its only writer. */
 static void on_signal(int sig) { (void)sig; koboy_stop = 1; }
+
+static bool is_nds(const char *p)
+{
+    size_t n = p ? strlen(p) : 0;
+    return n > 4 && strcasecmp(p + n - 4, ".nds") == 0;
+}
+
+/* Which rows of the core's frame each DS screen occupies for colour, h = 0
+   when that screen is hidden or colour is off for it. screens: 0 both
+   stacked, 1 top only, 2 bottom only. color: 0 off, 1 top, 2 bottom, 3 both. */
+static void nds_colour_regions(int screens, int color, int fh, int y0[2], int h[2])
+{
+    bool top = color == 1 || color == 3, bot = color == 2 || color == 3;
+    y0[0] = y0[1] = h[0] = h[1] = 0;
+    if (screens == 0) {
+        if (top) { y0[0] = 0;      h[0] = fh / 2; }
+        if (bot) { y0[1] = fh / 2; h[1] = fh - fh / 2; }
+    } else if (screens == 1 && top) {
+        h[0] = fh;
+    } else if (screens == 2 && bot) {
+        h[1] = fh;
+    }
+}
 
 /* set by the frame callback each time the core emits a frame */
 static const void *g_frame; static unsigned g_fw, g_fh; static size_t g_fpitch;
@@ -151,7 +176,7 @@ static void message_v(const char *fmt, va_list ap)
 {
     char msg[512];
     vsnprintf(msg, sizeof msg, fmt, ap);
-    fprintf(stderr, "koboy: %s\n", msg);
+    fprintf(stderr, "paperds: %s\n", msg);
 #ifdef KOBOY_PLATFORM_KOBO
     if (g_pf) platform_kobo_fatal(g_pf->ctx, msg);
 #endif
@@ -376,7 +401,7 @@ int main(int argc, char **argv)
         if      (!strcmp(a, "--quiet")) g_quiet = true;
         else if (!strcmp(a, "--selftest")) selftest = true;
         else if (!strcmp(a, "--help") || !strcmp(a, "-h")) { usage(argv[0]); return 0; }
-        else if (!has_val) { fprintf(stderr, "koboy: missing value for %s\n", a); return 2; }
+        else if (!has_val) { fprintf(stderr, "paperds: missing value for %s\n", a); return 2; }
         else if (!strcmp(a, "--rom"))      { snprintf(cfg.rom_path,  sizeof cfg.rom_path,  "%s", argv[++i]); rom_from_argv = true; }
         /* Explicit, so the ROM's extension does not override it below. */
         else if (!strcmp(a, "--core"))     { snprintf(cfg.core_path, sizeof cfg.core_path, "%s", argv[++i]); cfg.core_explicit = true; }
@@ -390,13 +415,13 @@ int main(int argc, char **argv)
             const char *w = argv[++i];
             if (!strcmp(w, "auto"))      cfg.wfm_fast_policy = KOBOY_WFM_AUTO;
             else if (!strcmp(w, "du4"))  cfg.wfm_fast_policy = KOBOY_WFM_DU4;
-            else { fprintf(stderr, "koboy: --waveform wants auto or du4\n"); return 2; }
+            else { fprintf(stderr, "paperds: --waveform wants auto or du4\n"); return 2; }
         }
         else if (!strcmp(a, "--panel")) {
             if (sscanf(argv[++i], "%dx%d", &panel_w, &panel_h) != 2) {
-                fprintf(stderr, "koboy: --panel wants WxH\n"); return 2;
+                fprintf(stderr, "paperds: --panel wants WxH\n"); return 2;
             }
-        } else { fprintf(stderr, "koboy: unknown option %s\n", a); usage(argv[0]); return 2; }
+        } else { fprintf(stderr, "paperds: unknown option %s\n", a); usage(argv[0]); return 2; }
     }
 
     /* After both the ini and the command line, so a bare name from either is
@@ -410,13 +435,13 @@ int main(int argc, char **argv)
 #else
     koboy_platform *pf = platform_sdl_create();
 #endif
-    if (!pf) { fprintf(stderr, "koboy: cannot create platform\n"); return 1; }
+    if (!pf) { fprintf(stderr, "paperds: cannot create platform\n"); return 1; }
 #ifndef KOBOY_PLATFORM_KOBO
     if (panel_w > 0 && panel_h > 0) platform_sdl_set_panel(pf, panel_w, panel_h);
 #endif
 
     /* Only now can fatal() draw: before init there is no framebuffer. */
-    if (!pf->init(pf->ctx, &cfg)) { fprintf(stderr, "koboy: platform init failed\n"); return 1; }
+    if (!pf->init(pf->ctx, &cfg)) { fprintf(stderr, "paperds: platform init failed\n"); return 1; }
     g_pf = pf;
 
     /* Here, not beside the emulator loop: the calibration wait below tests
@@ -508,7 +533,7 @@ int main(int argc, char **argv)
         pf->shutdown(pf->ctx);
         return 1;
     }
-    say("koboy: panel %dx%d, scale %d, game %dx%d at (%d,%d)\n",
+    say("paperds: panel %dx%d, scale %d, game %dx%d at (%d,%d)\n",
         pw, ph, prof.scale, prof.game_w, prof.game_h, prof.game_x, prof.game_y);
 
     /* ----------------------------------------------------- chrome, drawn once */
@@ -527,7 +552,7 @@ int main(int argc, char **argv)
     if (calib_needed(&cfg)) {
         if (frame_limit) {
             /* A scripted, bounded run has nobody to press a button. */
-            say("koboy: uncalibrated, skipping calibration for a scripted run\n");
+            say("paperds: uncalibrated, skipping calibration for a scripted run\n");
         } else {
             /* A throwaway input object, whose only job is to let this loop SEE
                A TOUCH: the loop used to advance on platform_poll_raw_key()
@@ -562,7 +587,7 @@ int main(int argc, char **argv)
                                  calib_escape_prompt(), 3, 0x00);
                     pf->blit_gray8(pf->ctx, panel, pw, ph, panel_stride, 0, 0);
                     pf->refresh(pf->ctx, 0, 0, pw, ph, KOBOY_REFRESH_FULL);
-                    say("koboy: %s (%s)\n", calib_prompt(&k), calib_escape_prompt());
+                    say("paperds: %s (%s)\n", calib_prompt(&k), calib_escape_prompt());
                 }
                 /* Touch FIRST, keys second, and the order is LOAD-BEARING:
                    platform_poll_raw_key drains the same event nodes with a NULL
@@ -579,13 +604,13 @@ int main(int argc, char **argv)
             }
             input_destroy(cal_in);
             if (done && calib_commit(&k, &cfg, ini_path))
-                say("koboy: calibrated a=%u b=%u -> %s\n",
+                say("paperds: calibrated a=%u b=%u -> %s\n",
                     (unsigned)cfg.key_a, (unsigned)cfg.key_b, ini_path);
             if (escaped) {
                 /* Not just a break: leaving the zero sentinel would make
                    input_feed_key ignore every key for the rest of the run. */
                 calib_escape(&cfg);
-                say("koboy: calibration skipped by touch, keeping a=%u b=%u\n",
+                say("paperds: calibration skipped by touch, keeping a=%u b=%u\n",
                     (unsigned)cfg.key_a, (unsigned)cfg.key_b);
             }
 
@@ -594,10 +619,10 @@ int main(int argc, char **argv)
         }
     }
 
-    /* recent.dat lives beside save_dir, not beside koboy.ini. Two reasons,
+    /* recent.dat lives beside save_dir, not beside paperds.ini. Two reasons,
        either sufficient: save_dir is guaranteed writable by the time execution
        reaches here (config_resolve_paths resolved it install-relative, and the
-       SRAM/state paths already trust it), while koboy.ini may live wherever
+       SRAM/state paths already trust it), while paperds.ini may live wherever
        the user chose for CONFIGURATION and need not be writable from a
        menu-launched process -- and recent.dat is data, like a .srm. */
     char recents_file[600];
@@ -623,7 +648,7 @@ int main(int argc, char **argv)
        A MID-SESSION SWITCH. MENU -> CHOOSE ROM used to call load_rom_into on
        the LIVE core -- the one opened for the FIRST ROM's extension -- and it
        killed a device: a Mega Drive .md handed to gpSP, executed as ARM code,
-       SIGSEGV ("bad jump 8000000", with no second "koboy: core" line because
+       SIGSEGV ("bad jump 8000000", with no second "paperds: core" line because
        no second core was ever opened). The core was not the only stale thing:
        layout, extra buttons, scale ceiling and the save binding all derive
        from the extension. So CHOOSE ROM now ends the session and comes back
@@ -717,7 +742,7 @@ int main(int argc, char **argv)
             input_destroy(ui_in);
             if (ri >= 0) {
                 snprintf(cfg.rom_path, sizeof cfg.rom_path, "%s", recent_path(&rc, ri));
-                say("koboy: chose %s (recent)\n", cfg.rom_path);
+                say("paperds: chose %s (recent)\n", cfg.rom_path);
                 /* NOT recorded here: "played" means LOADED. Recording at pick
                    time promoted a ROM that then failed to the top of the very
                    list the user must walk past to try something else. */
@@ -768,10 +793,10 @@ int main(int argc, char **argv)
                     fatal("ui script selected nothing");
                     free(panel); pf->shutdown(pf->ctx); return 4;
                 }
-                say("koboy: no rom chosen, exiting\n");
+                say("paperds: no rom chosen, exiting\n");
                 free(panel); pf->shutdown(pf->ctx); return 0;
             }
-            say("koboy: chose %s\n", cfg.rom_path);
+            say("paperds: chose %s\n", cfg.rom_path);
             mode = MODE_PLAY;
         } else {
             /* MAIN_QUIT, or screen_main_menu was stopped/exhausted
@@ -780,13 +805,13 @@ int main(int argc, char **argv)
             input_destroy(ui_in);
             /* A session already played: this closes a run that has numbers to
                report, so it joins the ordinary end of the loop rather than
-               throwing the summary -- koboy.log's only record -- away. */
+               throwing the summary -- paperds.log's only record -- away. */
             if (any_game_ran) goto session_end;
             if (ui_script_n > 0) {
                 fatal("ui script selected nothing");
                 free(panel); pf->shutdown(pf->ctx); return 4;
             }
-            say("koboy: no rom chosen, exiting\n");
+            say("paperds: no rom chosen, exiting\n");
             free(panel); pf->shutdown(pf->ctx); return 0;
         }
     }
@@ -823,6 +848,11 @@ int main(int argc, char **argv)
     /* OUTSIDE the core_explicit branch on purpose: a scale ceiling is a
        property of the SYSTEM, not of which core the owner pointed at it. */
     cfg.scale_ceiling = config_scale_ceiling_for_rom(cfg.rom_path);
+    if (is_nds(cfg.rom_path)) {
+        core_set_nds_screens(cfg.nds_screens);
+        core_set_nds_online(cfg.nds_online, cfg.wfc_dns);
+        if (cfg.nds_screens) cfg.scale_ceiling = 3;   /* one screen: draw it bigger */
+    }
 
     if (!cfg.core_explicit) {
         const char *want = config_core_for_rom(cfg.rom_path);
@@ -837,7 +867,7 @@ int main(int argc, char **argv)
     /* Logged: "which core did it pick?" is otherwise unanswerable on a device
        with no terminal, where the only symptom of a wrong pick is a core that
        rejects the ROM. */
-    say("koboy: core %s\n", cfg.core_path);
+    say("paperds: core %s\n", cfg.core_path);
     /* And the faceplate, for the same reason: the button complement is decided
        above and drawn hundreds of lines later, and the only symptom of
        forgetting to ask for it is a button that quietly is not there --
@@ -855,7 +885,7 @@ int main(int argc, char **argv)
                 snprintf(extras + n, sizeof extras - n, "%s%s",
                          n ? " " : ", extra buttons: ", cfg.layout.extra[i].label);
             }
-        say("koboy: faceplate %s%s\n", layout_name(cfg.layout_mode), extras);
+        say("paperds: faceplate %s%s\n", layout_name(cfg.layout_mode), extras);
     }
 
     /* desmume fopen()s its .dsv here without checking, then fseek()s the NULL:
@@ -939,7 +969,7 @@ int main(int argc, char **argv)
             }
             prof = real_prof;
             prof_par = rpar;
-            say("koboy: core geometry %dx%d (max %dx%d), %s layout, "
+            say("paperds: core geometry %dx%d (max %dx%d), %s layout, "
                 "game %dx%d at (%d,%d)\n", rbw, rbh, rmw, rmh,
                 layout_name(prof.layout_mode),
                 prof.game_w, prof.game_h, prof.game_x, prof.game_y);
@@ -967,10 +997,10 @@ int main(int argc, char **argv)
     }
     /* SECOND AND LATER SESSIONS ONLY -- any_game_ran still describes the
        PREVIOUS one here, which is what makes this the switch line. Without it
-       koboy.log reads as one continuous run. Printed after the load AND the
+       paperds.log reads as one continuous run. Printed after the load AND the
        re-fit, so it means the new game STARTED, not that it was picked;
        tests/smoke_host.sh leans on that. */
-    if (any_game_ran) say("koboy: switched to %s\n", cfg.rom_path);
+    if (any_game_ran) say("paperds: switched to %s\n", cfg.rom_path);
 
     /* From here to the teardown, this session owns a loaded ROM: any later
        "nothing chosen" ends the RUN through its summary. */
@@ -996,19 +1026,19 @@ int main(int argc, char **argv)
        are lost when a koboy_video is destroyed, and one without the other
        looks like a broken core rather than a missing line. */
     if (vid) video_set_aspect(vid, core_aspect(&cfg, core));
-    if (vid) say("koboy: gray_map %s\n", video_gray_map_name(video_get_gray_map(vid)));
+    if (vid) say("paperds: gray_map %s\n", video_gray_map_name(video_get_gray_map(vid)));
     /* Both halves of the MOTION pair, read back off the LIVE pipeline and
        platform: a line printed from cfg proves only the parser, while this one
        fails if video_create ignored force_dither or the backend never got the
        policy -- the two ways this setting is on in the file and off on the
        panel. */
     if (vid)
-        say("koboy: motion %s / %s\n",
+        say("paperds: motion %s / %s\n",
             video_get_dither(vid) ? "1-bit" : "4-level",
             pf->wfm_fast_name ? pf->wfm_fast_name(pf->ctx)
                               : config_wfm_policy_name((koboy_wfm_policy)cfg.wfm_fast_policy));
     if (vid && core_rotation(core))
-        say("koboy: core asked for %u quarter turn%s; presenting %dx%d\n",
+        say("paperds: core asked for %u quarter turn%s; presenting %dx%d\n",
             core_rotation(core), core_rotation(core) == 1 ? "" : "s",
             prof.max_w, prof.max_h);
     koboy_input *in  = input_create(&cfg, &prof);
@@ -1044,10 +1074,10 @@ int main(int argc, char **argv)
        the panel, and the fix is theirs (move it aside). */
     if (sb.mem && sb.len) {
         if (sram_load(sb.path, sb.mem, sb.len)) {
-            say("koboy: loaded %s\n", sb.path);
+            say("paperds: loaded %s\n", sb.path);
         } else if (access(sb.path, F_OK) == 0) {
             sb.writeback = false;
-            say("koboy: %s could not be read whole; SRAM left as the core "
+            say("paperds: %s could not be read whole; SRAM left as the core "
                 "initialised it and saving is disabled this session\n", sb.path);
             /* On the panel, not just the log: a save that silently did not
                load is how a user loses hours. Short lines -- FBInk wraps at the
@@ -1057,11 +1087,21 @@ int main(int argc, char **argv)
             redraw_chrome(pf, panel, panel_stride, pw, ph, &prof, &cfg.layout);
         }
     } else {
-        say("koboy: cartridge has no save RAM\n");
+        say("paperds: cartridge has no save RAM\n");
     }
 
     /* ------------------------------------------------------------- the loop */
     koboy_pacer pace;
+    /* Colour on still DS screens: one tracker per screen, a scratch RGB
+       buffer, and colour_ok, which drops to false the first time the platform
+       refuses (mono panel, or 8bpp because colour was switched on in-game). */
+    colour_screen cs[2];
+    memset(cs, 0, sizeof cs);
+    uint32_t *crgb = NULL;
+    size_t    crgb_n = 0;
+    bool      colour_ok = true;
+#define COLOUR_FORGET() do { uint64_t cf_now = pf->now_us(pf->ctx); \
+        colour_forget(&cs[0], cf_now); colour_forget(&cs[1], cf_now); } while (0)
     /* Paced at THIS core's reported rate, not the Game Boy's 59.7275 Hz that
        KOBOY_FRAME_US hardcodes -- docs/FOLLOWUPS.md #38 and #57, where two
        FinalBurn Neo boards report 30 fps and ran at double speed. Both the raw
@@ -1070,18 +1110,18 @@ int main(int argc, char **argv)
        indistinguishable from one that really runs at 59.7275. */
     double core_hz = core_fps(core);
     uint32_t frame_us = pacer_frame_us_from_fps(core_hz);
-    say("koboy: core reports %.4f fps; pacing at %u us/frame\n", core_hz, frame_us);
+    say("paperds: core reports %.4f fps; pacing at %u us/frame\n", core_hz, frame_us);
     pacer_init(&pace, pf->now_us(pf->ctx), cfg.present_divisor, frame_us);
     /* Read back off the LIVE pacer for the reason the gray_map line is: it
        fails if main.c hands the pacer the wrong value, which nothing else can
        see. Also the only place pacer_set_divisor's clamp is observable. */
-    say("koboy: present_divisor %d\n", pace.divisor);
+    say("paperds: present_divisor %d\n", pace.divisor);
     /* Printed unconditionally, INCLUDING the disabled 0/0 case: "did the
        throttle engage" is the first question any scrolling report asks, and a
        line that appears only when it is on cannot answer in the negative. The
        full-rect figure is spelled out because it is what gets compared against
        1000/present_divisor*frame_ms to see whether the throttle can bind. */
-    say("koboy: settle model %d ms + %d ms/full rect (%u us at a full %dx%d)\n",
+    say("paperds: settle model %d ms + %d ms/full rect (%u us at a full %dx%d)\n",
         cfg.settle_base_ms, cfg.settle_full_ms,
         pacer_settle_us((uint32_t)cfg.settle_base_ms * 1000u,
                         (uint32_t)cfg.settle_full_ms * 1000u, 1, 1),
@@ -1151,6 +1191,8 @@ int main(int argc, char **argv)
                                (koboy_gray_map)cfg.gray_map, cfg.present_divisor,
                                cfg.force_dither,
                                (koboy_wfm_policy)cfg.wfm_fast_policy, shot_next,
+                               is_nds(cfg.rom_path) ? cfg.nds_screens : -1,
+                               cfg.nds_color, config_online_mode(&cfg),
                                ui_scr, ui_scr_i, ui_script_n);
 
             if (act == MENU_SAVE || act == MENU_LOAD) {
@@ -1167,7 +1209,7 @@ int main(int argc, char **argv)
                     } else if (act == MENU_SAVE) {
                         if (core_state_save(core, blob, ssz) &&
                             safefile_write(sp, blob, ssz))
-                            say("koboy: saved state %d\n", slot);
+                            say("paperds: saved state %d\n", slot);
                         else
                             fatal("could not write\nsave state %d", slot);
                     } else {
@@ -1175,7 +1217,7 @@ int main(int argc, char **argv)
                            untouched on a short file. */
                         if (safefile_read_exact(sp, blob, ssz) &&
                             core_state_load(core, blob, ssz)) {
-                            say("koboy: loaded state %d\n", slot);
+                            say("paperds: loaded state %d\n", slot);
                             /* The core's cartridge RAM was just rewritten (the
                                blob includes it), so the periodic flush will
                                write that to .srm -- a state load is indirectly
@@ -1209,10 +1251,10 @@ int main(int argc, char **argv)
                    way, but it will not survive a relaunch (a read-only .adds,
                    most likely). */
                 if (config_save_gray_map(ini_path, (koboy_gray_map)cfg.gray_map))
-                    say("koboy: gray_map = %s\n",
+                    say("paperds: gray_map = %s\n",
                         video_gray_map_name((koboy_gray_map)cfg.gray_map));
                 else
-                    say("koboy: gray_map = %s (this session only -- "
+                    say("paperds: gray_map = %s (this session only -- "
                         "could not write %s)\n",
                         video_gray_map_name((koboy_gray_map)cfg.gray_map), ini_path);
             } else if (act == MENU_FRAMES) {
@@ -1234,9 +1276,9 @@ int main(int argc, char **argv)
                 /* One setting, two doors. A failed write is not fatal and must
                    not be silent: live this session, gone next relaunch. */
                 if (config_save_present_divisor(ini_path, cfg.present_divisor))
-                    say("koboy: present_divisor = %d\n", cfg.present_divisor);
+                    say("paperds: present_divisor = %d\n", cfg.present_divisor);
                 else
-                    say("koboy: present_divisor = %d (this session only -- "
+                    say("paperds: present_divisor = %d (this session only -- "
                         "could not write %s)\n", cfg.present_divisor, ini_path);
             } else if (act == MENU_MOTION) {
                 /* Cycles and returns to the GAME, like GREYSCALE and FRAMES:
@@ -1279,10 +1321,10 @@ int main(int argc, char **argv)
                        and must not be silent: live this session, gone next
                        relaunch. */
                     if (config_save_motion(ini_path, nd, nw))
-                        say("koboy: motion = %s / %s\n",
+                        say("paperds: motion = %s / %s\n",
                             video_get_dither(vid) ? "1-bit" : "4-level", wn);
                     else
-                        say("koboy: motion = %s / %s (this session only -- "
+                        say("paperds: motion = %s / %s (this session only -- "
                             "could not write %s)\n",
                             video_get_dither(vid) ? "1-bit" : "4-level", wn,
                             ini_path);
@@ -1308,6 +1350,33 @@ int main(int argc, char **argv)
                    Nothing is written or said here: a run that arms and quits
                    before a frame is presented leaves no file, correctly. */
                 shot_armed = true;
+            } else if (act == MENU_SCREENS) {
+                /* BOTH -> TOP -> BOTTOM. The core re-announces its geometry on
+                   the next frame, and the geometry branch re-fits the rect at
+                   the new ceiling. */
+                cfg.nds_screens = (cfg.nds_screens + 1) % 3;
+                cfg.scale_ceiling = cfg.nds_screens ? 3 : config_scale_ceiling_for_rom(cfg.rom_path);
+                core_set_nds_screens(cfg.nds_screens);
+                if (!config_save_nds_screens(ini_path, cfg.nds_screens))
+                    say("paperds: could not write %s\n", ini_path);
+                say("paperds: nds_screens = %d\n", cfg.nds_screens);
+            } else if (act == MENU_COLOUR) {
+                /* OFF -> TOP -> BOTTOM -> BOTH. The return-from-menu repaint
+                   puts everything back in grey; still screens then turn
+                   colour after color_hold_ms. */
+                cfg.nds_color = (cfg.nds_color + 1) % 4;
+                colour_ok = true;
+                if (!config_save_nds_color(ini_path, cfg.nds_color))
+                    say("paperds: could not write %s\n", ini_path);
+                say("paperds: nds_color = %d\n", cfg.nds_color);
+            } else if (act == MENU_ONLINE) {
+                /* Live: the core switches its wifi clock on the running
+                   game. Off by default -- wifi emulation costs CPU. */
+                config_online_next(&cfg);
+                core_set_nds_online(cfg.nds_online, cfg.wfc_dns);
+                if (!config_save_nds_online(ini_path, cfg.nds_online, cfg.wfc_dns))
+                    say("paperds: could not write %s\n", ini_path);
+                say("paperds: nds_online = %d (dns %s)\n", cfg.nds_online, cfg.wfc_dns);
             } else if (act == MENU_QUIT) {
                 mode = MODE_QUIT;
             } else if (act == MENU_CHOOSE_ROM) {
@@ -1326,6 +1395,7 @@ int main(int argc, char **argv)
             /* Whatever happened, the panel is now showing a menu. */
             redraw_chrome(pf, panel, panel_stride, pw, ph, &prof, &cfg.layout);
             video_invalidate(vid);
+            COLOUR_FORGET();
             /* That repaint already took any screenshot plaque with it, so a
                pending erase would spend a panel update rubbing out nothing. It
                also keeps a plaque out of the NEXT capture: the only route to a
@@ -1402,6 +1472,7 @@ int main(int argc, char **argv)
             if (video_get_rotation(vid) != (int)core_rotation(core)) {
                 video_set_rotation(vid, (int)core_rotation(core));
                 video_invalidate(vid);
+                COLOUR_FORGET();
             }
             /* Same shape, same reason: SET_GEOMETRY carries aspect_ratio too,
                so a core can re-announce its aspect without moving base or max,
@@ -1409,6 +1480,7 @@ int main(int argc, char **argv)
             if (video_get_aspect(vid) != core_aspect(&cfg, core)) {
                 video_set_aspect(vid, core_aspect(&cfg, core));
                 video_invalidate(vid);
+                COLOUR_FORGET();
             }
             int rbw, rbh, rmw, rmh;
             /* RESOLVE FIRST, THEN COMPARE THE ANSWER -- not the inputs.
@@ -1454,7 +1526,7 @@ int main(int argc, char **argv)
                 }
                 prof = real_prof;
                 prof_par = rpar2;
-                say("koboy: core geometry settled at %dx%d (max %dx%d), "
+                say("paperds: core geometry settled at %dx%d (max %dx%d), "
                     "%s layout, game %dx%d at (%d,%d)\n",
                     rbw, rbh, rmw, rmh, layout_name(prof.layout_mode),
                     prof.game_w, prof.game_h, prof.game_x, prof.game_y);
@@ -1470,6 +1542,7 @@ int main(int argc, char **argv)
                 video_destroy(vid);
                 vid = video_create(&prof, cfg.force_dither,
                                    (koboy_gray_map)cfg.gray_map);
+                COLOUR_FORGET();
                 /* Re-applied, not carried over: video_destroy took the old
                    rotation, and a rotation CHANGE is one of the two things that
                    can have brought us here (core.c sets geom_dirty for it).
@@ -1504,6 +1577,26 @@ int main(int argc, char **argv)
            guaranteed disjoint (a capped merge can leave one containing
            another), so blitting each in turn can redo a small overlap -- it
            never misses one. */
+        /* COLOUR (DS): watch each enabled screen for stillness. What goes
+           back to grey is decided after the blit, from the rects actually
+           drawn -- so only the part that moved loses its colour. */
+        int cy0[2], ch[2];
+        bool colour_on = cfg.nds_color && colour_ok && pf->present_rgb32 &&
+                         is_nds(cfg.rom_path) &&
+                         core_pixfmt(core) == KOBOY_PIXFMT_RGB565 && g_fh > 0;
+        if (colour_on) {
+            nds_colour_regions(cfg.nds_screens, cfg.nds_color, (int)g_fh, cy0, ch);
+            if (g_fresh && g_frame) {
+                uint64_t now = pf->now_us(pf->ctx);
+                for (int i = 0; i < 2; i++) {
+                    if (!ch[i]) continue;
+                    const uint16_t *src = (const uint16_t *)
+                        ((const uint8_t *)g_frame + (size_t)cy0[i] * g_fpitch);
+                    colour_track(&cs[i], src, g_fpitch, (int)g_fw, ch[i], now);
+                }
+            }
+        }
+
         koboy_rect rects[KOBOY_MAX_RECTS];
         t0 = pf->now_us(pf->ctx);
         int nrects = video_submit_rects(vid, g_fresh ? g_frame : NULL,
@@ -1530,6 +1623,63 @@ int main(int argc, char **argv)
             video_frame_rect(vid, &fr);
             input_set_pointer_rect(in, prof.game_x + fr.x, prof.game_y + fr.y,
                                    fr.w, fr.h);
+        }
+
+        /* COLOUR, after the submit: a screen still for color_hold_ms gets its
+           dirty part (all of it the first time) repainted with the colour
+           waveform, from the tracker's own copy of its pixels. Charged to the
+           pacer like any update, by the area actually sent. */
+        if (colour_on) {
+            uint64_t now = pf->now_us(pf->ctx);
+            for (int i = 0; i < 2; i++) {
+                if (!ch[i] || !colour_due(&cs[i], now, (uint64_t)cfg.color_hold_ms * 1000u))
+                    continue;
+                koboy_rect fr;
+                video_frame_rect(vid, &fr);
+                int dy = fr.y + cy0[i] * fr.h / (int)g_fh;
+                int dh = ch[i] * fr.h / (int)g_fh;
+                if (fr.w <= 0 || dh <= 0) continue;
+                /* the part to send, in this screen's own scaled coordinates */
+                int px0 = 0, py0 = 0, px1 = fr.w, py1 = dh;
+                if (!cs[i].all) {
+                    px0 = cs[i].x0 - fr.x; px1 = cs[i].x1 - fr.x;
+                    py0 = cs[i].y0 - dy;   py1 = cs[i].y1 - dy;
+                    if (px0 < 0) px0 = 0;
+                    if (py0 < 0) py0 = 0;
+                    if (px1 > fr.w) px1 = fr.w;
+                    if (py1 > dh) py1 = dh;
+                    if (px1 <= px0 || py1 <= py0) { colour_clear(&cs[i]); continue; }
+                }
+                size_t need = (size_t)fr.w * (size_t)dh;
+                if (need > crgb_n) {
+                    free(crgb);
+                    crgb = malloc(need * sizeof *crgb);
+                    crgb_n = crgb ? need : 0;
+                }
+                if (!crgb) break;
+                colour_scale_rgb565(crgb, fr.w, cs[i].copy, (size_t)cs[i].w * 2,
+                                    cs[i].w, cs[i].h, fr.w, dh);
+                int pw_ = px1 - px0, ph_ = py1 - py0;
+                if (!pf->present_rgb32(pf->ctx, crgb + (size_t)py0 * fr.w + px0,
+                                       pw_, ph_, fr.w,
+                                       prof.game_x + fr.x + px0, prof.game_y + dy + py0,
+                                       cfg.color_clean)) {
+                    colour_ok = false;
+                    say("paperds: colour unavailable (needs a colour panel at 32bpp; "
+                        "a change made in-game takes effect on the next launch)\n");
+                    break;
+                }
+                colour_clear(&cs[i]);
+                if (getenv("PAPERDS_COLOR_TRACE"))
+                    say("paperds: colour %s screen %dx%d\n", i ? "bottom" : "top", pw_, ph_);
+                /* the clean waveform flashes and takes several times longer */
+                pacer_presented(&pace, pf->now_us(pf->ctx),
+                                pacer_settle_us((uint32_t)cfg.settle_base_ms * 1000u,
+                                                (uint32_t)cfg.settle_full_ms *
+                                                    (cfg.color_clean ? 3000u : 1500u),
+                                                (long)pw_ * ph_,
+                                                (long)prof.game_w * (long)prof.game_h));
+            }
         }
 
         if (nrects == 0) goto sram_check;       /* nothing changed: skip the panel */
@@ -1588,6 +1738,24 @@ int main(int argc, char **argv)
             refresh_us += pf->now_us(pf->ctx) - t0;
         }
         stats_add(&stats, KOBOY_STAGE_BLIT, blit_us);
+
+        /* COLOUR: every grey rect just drawn over a colour screen is now grey
+           there. Taken from the rects themselves rather than from what changed,
+           because a merged rect can span tiles that did not change. */
+        if (colour_on) {
+            koboy_rect fr;
+            video_frame_rect(vid, &fr);
+            for (int i = 0; i < 2; i++) {
+                if (!ch[i]) continue;
+                int sy0 = fr.y + cy0[i] * fr.h / (int)g_fh;
+                int sy1 = sy0 + ch[i] * fr.h / (int)g_fh;
+                for (int k = 0; k < nrects; k++) {
+                    int y0 = rects[k].y > sy0 ? rects[k].y : sy0;
+                    int y1 = rects[k].y + rects[k].h < sy1 ? rects[k].y + rects[k].h : sy1;
+                    if (y1 > y0) colour_mark(&cs[i], rects[k].x, y0, rects[k].w, y1 - y0);
+                }
+            }
+        }
         stats_add(&stats, KOBOY_STAGE_REFRESH, refresh_us);
 
         /* AREA-AWARE PACING: charge the panel time this update cost, so the
@@ -1643,14 +1811,14 @@ int main(int argc, char **argv)
                                         sp, sizeof sp, &sq);
             char msg[64];
             if (shot_ok) {
-                say("koboy: screenshot %s\n", sp);
+                say("paperds: screenshot %s\n", sp);
                 snprintf(msg, sizeof msg, "SCREENSHOT %03d SAVED", sq);
             } else {
                 /* Not fatal and not silent, like a failed ini write: a
                    screenshot that silently went nowhere is indistinguishable
                    from a feature that does not work. The directory is named
                    because that is nearly always the reason. */
-                say("koboy: screenshot FAILED (could not write into %s)\n",
+                say("paperds: screenshot FAILED (could not write into %s)\n",
                     cfg.shot_dir);
                 snprintf(msg, sizeof msg, "SCREENSHOT FAILED");
             }
@@ -1777,6 +1945,9 @@ sram_check:
     core = NULL;
     sb.mem = NULL; sb.len = 0; sb.writeback = false;
     video_destroy(vid);
+    colour_free(&cs[0]); colour_free(&cs[1]);
+    free(crgb);
+#undef COLOUR_FORGET
     input_destroy(in);
     frames_done += pace.frames;
     settle_held += (unsigned long)pace.held;
@@ -1789,7 +1960,7 @@ session_end:
        a build where the hold never binds and one without the hold at all print
        the same presented= count and differ only here. Running total across
        every session, like `presented`. */
-    say("koboy: %s, %lu presented frames, %lu settle-held, %lu game-rect cleanups, "
+    say("paperds: %s, %lu presented frames, %lu settle-held, %lu game-rect cleanups, "
         "%lu large-area full refreshes, %lu rects emitted\n",
         koboy_stop ? "stopped by signal" : "stopped", presented,
         settle_held, cleanups, big_refreshes, rects_emitted);
@@ -1798,7 +1969,7 @@ session_end:
     {
         char line[256];
         stats_format(&stats, line, sizeof line);
-        fprintf(stderr, "koboy: stages %s\n", line);
+        fprintf(stderr, "paperds: stages %s\n", line);
     }
     /* Always printed, even under --quiet: the smoke tests grep for it.
        --quiet suppresses other chatter only. */

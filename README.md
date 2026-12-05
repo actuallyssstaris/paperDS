@@ -1,13 +1,22 @@
-# koboy
+# paperDS
 
-**Retro games on a Kobo e-reader.** Copy one folder over USB, drop some ROMs
-beside it, launch it from the reader's own menu. Fifteen systems, the Game Boy
-and the Super Nintendo and 1980s arcade boards among them, on the e-ink screen
-you already own.
+**Nintendo DS games on a Kobo Clara Colour.** Copy one folder over USB, put
+your own `.nds` dumps beside it, and launch it from NickelMenu. Both screens
+show on the e-ink panel and the lower one takes touch input. **MENU → SCREENS**
+switches to the top or bottom screen alone, drawn larger. On a colour Kobo,
+**MENU → COLOUR** redraws a still screen in colour (menus, the C-Gear, maps).
+**MENU → ONLINE** connects to Nintendo WFC revival servers.
 
-**Support the developer:**
-<a href="https://ko-fi.com/W3Q224VFOR" target="_blank"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"></a>
-<a href="https://www.buymeacoffee.com/dmitriileshchenko" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" style="height: 30px !important;width: 140px !important;" ></a>
+paperDS is a fork of [koboy](https://github.com/dimitriuz/koboy) (GPL-3) by
+Dmitrii Leshchenko, and keeps all fifteen of koboy's systems. Most of the text
+below is koboy's own and applies unchanged, with `.adds/koboy/` now
+`.adds/paperds/`.
+
+| | |
+|---|---|
+| `.nds` | desmume2015 (ARM JIT), LCD layout, diamond pad plus L/R, stylus on the lower screen |
+
+Not supported: DSi-only games and recent calico/libnds homebrew.
 
 ---
 
@@ -52,7 +61,7 @@ professional software developer.
 | Arcade | `.zip` | FinalBurn Neo | no, for the 1980s boards |
 
 Thirteen of the fifteen need no BIOS. Two do, and those files aren't ours to
-hand out. They go in `.adds/koboy/` itself, beside the `koboy` program, not in
+hand out. They go in `.adds/paperds/` itself, beside the `koboy` program, not in
 `roms/`:
 
 | System | File | Size | Without it |
@@ -67,20 +76,20 @@ hand out. They go in `.adds/koboy/` itself, beside the `koboy` program, not in
 0. **You need NickelMenu or KFMon.** koboy won't start without one.
 1. Plug the Kobo into a computer over USB. It shows up as a drive.
 2. Unzip `koboy-<version>.zip` at the top level of that drive. You get one
-   folder, `.adds/koboy/`, and a note at the root you can delete afterwards.
+   folder, `.adds/paperds/`, and a note at the root you can delete afterwards.
 
    The zip will look empty: everything is inside `.adds`, whose leading dot
    hides it from Finder, Explorer and Linux file managers alike. That's the
    right shape, `.adds` is where every Kobo add-on lives, and your extractor
    creates it for you.
-3. Put your games in `.adds/koboy/roms/`. Subfolders work: the browser walks
+3. Put your games in `.adds/paperds/roms/`. Subfolders work: the browser walks
    them one level at a time, which is what keeps a thousand-file collection
    usable.
 4. Set up one launcher, by copying a file that's already in the folder:
-   - NickelMenu (most people): copy `.adds/koboy/nm-koboy` to
+   - NickelMenu (most people): copy `.adds/paperds/nm-paperds` to
      `.adds/nm/koboy`.
-   - KFMon: copy `.adds/koboy/kfmon-koboy.ini` to
-     `.adds/kfmon/config/koboy.ini`, and put any PNG at `/koboy.png` for it to
+   - KFMon: copy `.adds/paperds/kfmon-paperds.ini` to
+     `.adds/kfmon/config/paperds.ini`, and put any PNG at `/paperds.png` for it to
      watch.
 5. Eject the drive and let the library scan finish. **The menu entry only
    appears after the Kobo next restarts its reading software**, because
@@ -90,7 +99,7 @@ hand out. They go in `.adds/koboy/` itself, beside the `koboy` program, not in
 
 `fbneo_libretro.so` is the FinalBurn Neo arcade core: 41 MB of the 61 MB the
 folder takes on the card, 13.6 MB of the 18.6 MB you download. **If you
-haven't got an arcade romset, delete `.adds/koboy/fbneo_libretro.so`.**
+haven't got an arcade romset, delete `.adds/paperds/fbneo_libretro.so`.**
 Nothing else depends on it: `.zip` files just stop appearing in the browser
 and no other system changes.
 
@@ -98,14 +107,14 @@ If you keep it, [`packaging/README-fbneo.txt`](packaging/README-fbneo.txt) has
 the arcade details: which romset version it has to match, why some zips in a
 complete set aren't games, why a board ignores your coin for its first ten
 seconds, and where `hiscore.dat` goes. It ships as
-`.adds/koboy/README-fbneo.txt` too, so it's on the device.
+`.adds/paperds/README-fbneo.txt` too, so it's on the device.
 
 ---
 
 ## Playing
 
 - The two page-turn buttons are A and B. They work out of the box on a Libra
-  2. If yours don't, clear `key_a` and `key_b` in `.adds/koboy/koboy.ini` and
+  2. If yours don't, clear `key_a` and `key_b` in `.adds/paperds/paperds.ini` and
   the next launch asks you to press each one and records what it sees. A tap
   on the screen skips that, so a Kobo with no page-turn buttons at all still
   plays on the on-screen controls.
@@ -174,9 +183,9 @@ black from 6.7% to 2.5% across a sample of real gameplay frames.
 | A blue sky is nearly black | `GREYSCALE` → anything but `LUMA` |
 | Bright areas blow out; the HUD vanishes | `GREYSCALE` → away from `VALUE` |
 | A Game Boy game looks worse in 1-bit | `MOTION` → `4 GREYS`; it's the one system where that's expected |
-| The picture is a small box on a big screen | some systems cap their size on purpose, for speed. `scale` in `koboy.ini` overrides it |
+| The picture is a small box on a big screen | some systems cap their size on purpose, for speed. `scale` in `paperds.ini` overrides it |
 
-The menu writes your choice back to `koboy.ini`, so it sticks.
+The menu writes your choice back to `paperds.ini`, so it sticks.
 
 ### What it's like to play
 
@@ -196,9 +205,9 @@ the picture onto the panel costs 14 to 23 ms.
 ## Screenshots
 
 `MENU` → `SCREENSHOT` writes a PNG of the whole panel into
-`.adds/koboy/screenshots/`, named after the game and numbered:
+`.adds/paperds/screenshots/`, named after the game and numbered:
 `Super_Mario_Land-001.png`, `-002.png`, and so on. Copy them off over USB like
-any other file. `shot_dir` in `koboy.ini` moves the directory, and the number
+any other file. `shot_dir` in `paperds.ini` moves the directory, and the number
 is read off it each time, so shots you keep are never overwritten by a later
 session.
 
@@ -265,8 +274,8 @@ If your model is not listed at all it is probably newer than this file. Try it.
 
 ### If it does not work
 
-Open `.adds/koboy/koboy.ini`, set `trace_touch = true`, tap around for a few
-seconds, and attach `.adds/koboy/koboy.log` to a bug report. That log is what
+Open `.adds/paperds/paperds.ini`, set `trace_touch = true`, tap around for a few
+seconds, and attach `.adds/paperds/paperds.log` to a bug report. That log is what
 turned #1 from two failed guesses into a fix, and it is the single most useful
 thing you can send. `docs/kobo-touch-protocols.md` explains what it contains.
 

@@ -1,12 +1,12 @@
 koboy: the arcade core, FinalBurn Neo
 
-fbneo_libretro.so is in .adds/koboy/ and .zip files in roms/ run
+fbneo_libretro.so is in .adds/paperds/ and .zip files in roms/ run
 without you doing anything. An arcade "ROM" is a zip of one board
 dump, named the way FinalBurn Neo names it -- galaga.zip, dkong.zip,
 mspacman.zip.
 
 IT IS 41 MB ON THE CARD, MOST OF THIS INSTALL. If you have no arcade
-romset, delete .adds/koboy/fbneo_libretro.so. Nothing else depends on
+romset, delete .adds/paperds/fbneo_libretro.so. Nothing else depends on
 it and no other system changes; .zip files simply stop listing.
 
 THE SET HAS TO MATCH THE CORE. This build is FinalBurn Neo v1.0.0.03
@@ -42,8 +42,8 @@ SAVING. An arcade board has no battery, so there is no .srm and the
 in-game MENU save states are the way to keep a game mid-play.
 
 HIGH SCORES are the other half, and they need one file you supply:
-put hiscore.dat in .adds/koboy/fbneo/ (make the directory). koboy
+put hiscore.dat in .adds/paperds/fbneo/ (make the directory). koboy
 turns the feature on; without that file it is simply inert. With it,
-each board writes .adds/koboy/fbneo/<board>.hi when you leave the
+each board writes .adds/paperds/fbneo/<board>.hi when you leave the
 game and reads it back next time -- verified on Ms. Pac-Man, whose
 attract screen shows the saved score instead of a blank one.

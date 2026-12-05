@@ -9,9 +9,15 @@ TARGET="${1:-kobo}"
 SRC="${SRC:-third_party/desmume2015}"
 
 koboy_fetch_pinned desmume2015 "$SRC"
-# speed patch: -O3, and audio channels advance without mixing (no speaker)
+# the patch: -O3, audio channels advance without mixing (no speaker), JIT
+# encoder fixes, and online play routed through paperds_nat.cpp
 git -C "$SRC" checkout -q -- .
 git -C "$SRC" apply "$(pwd)/scripts/patches/desmume2015-speed.patch"
+# the NAT and the pcap types it stands in for (no libpcap is linked)
+D="$SRC/desmume/src"
+cp scripts/desmume/paperds_nat.cpp "$D/paperds_nat.cpp"
+cp scripts/desmume/pcap.h "$D/pcap.h"
+mkdir -p "$D/pcap" && cp scripts/desmume/pcap.h "$D/pcap/pcap.h"
 
 MK="-C $SRC/desmume -f Makefile.libretro"
 make $MK clean >/dev/null 2>&1 || true

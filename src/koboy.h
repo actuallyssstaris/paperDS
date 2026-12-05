@@ -46,7 +46,7 @@
    MEASURED 2026-08-27, koboy-probe --coexist on the Libra 2: a full 800x720
    rect under the waveform AUTO picks for 1-bit content takes 153.5 ms. The fit
    across five region sizes spanning 49x in area is 144.4 ms + 15.8 ns/px,
-   reproduced to 0.1%. Table in config/koboy.ini, method in the v1 spec's
+   reproduced to 0.1%. Table in config/paperds.ini, method in the v1 spec's
    Appendix E.
 
    SO WHY IS THE BASE 0 WHEN THE FIXED TERM IS 144 MS? Because the model does

@@ -68,6 +68,7 @@
 #define RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY    9
 #define RETRO_ENVIRONMENT_SET_PIXEL_FORMAT        10
 #define RETRO_ENVIRONMENT_GET_VARIABLE            15
+#define RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE     17
 #define RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY      31
 /* A core that does not know its real geometry at retro_load_game time (the
    Game & Watch core, measured: retro_get_system_av_info reports a 128x128

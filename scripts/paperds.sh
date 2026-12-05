@@ -1,5 +1,5 @@
 #!/bin/sh
-# koboy launcher.
+# paperDS launcher (based on koboy).
 #
 # Nickel must be stopped for koboy to run at all: it holds EVIOCGRAB on every
 # event node, so while it is up nothing else can read a single key or touch.
@@ -18,9 +18,9 @@
 PATH="/sbin:/bin:/usr/sbin:/usr/bin:/usr/lib"
 
 DIR=$(cd "$(dirname "$0")" 2>/dev/null && pwd) || DIR=$(dirname "$0")
-LOG="$DIR/koboy.log"
-KOBOY="$DIR/koboy"
-INI="$DIR/koboy.ini"
+LOG="$DIR/paperds.log"
+KOBOY="$DIR/paperds"
+INI="$DIR/paperds.ini"
 
 # One rotation, so a device left running for months does not fill the user's
 # library partition with a log nobody reads.
@@ -30,7 +30,7 @@ fi
 
 log() { echo "$(date '+%F %T') $*" >>"$LOG"; }
 
-log "=== koboy.sh start (pid $$, dir $DIR)"
+log "=== paperds.sh start (pid $$, dir $DIR)"
 
 # ------------------------------------------------------------ environment gate
 #
@@ -77,7 +77,7 @@ done
 
 if [ -n "$missing" ]; then
     log "REFUSED: not launched from Nickel; missing env:$missing"
-    log "         Nickel is untouched and still running. Launch koboy from the"
+    log "         Nickel is untouched and still running. Launch paperDS from the"
     log "         Kobo's own menu (NickelMenu/KFMon), not from a shell."
     # Same on-panel error path as every other fatal: on a device with no
     # terminal, an error that reaches only this log is invisible.
@@ -87,9 +87,9 @@ if [ -n "$missing" ]; then
     # enu,". Keeping every line under ~30 characters leaves room for panels
     # narrower than this one.
     "$KOBOY" --config "$INI" --message "$(printf \
-        'Start koboy from the Kobo\nmenu, not from a shell.\nNickel was left running.')" \
+        'Start paperDS from the Kobo\nmenu, not from a shell.\nNickel was left running.')" \
         >>"$LOG" 2>&1
-    log "=== koboy.sh refused, rc=3"
+    log "=== paperds.sh refused, rc=3"
     exit 3
 fi
 
@@ -102,11 +102,11 @@ log "        WIFI_MODULE=${WIFI_MODULE:-unset} INTERFACE=${INTERFACE:-unset}"
 # nothing visible happens for a second. Two koboys would fight over the
 # framebuffer and the input grabs, and then each would start Nickel on the way
 # out, leaving two of those. mkdir is the atomic claim; a plain -e test is not.
-LOCK=/tmp/koboy.lock
+LOCK=/tmp/paperds.lock
 if ! mkdir "$LOCK" 2>/dev/null; then
     other=$(cat "$LOCK/pid" 2>/dev/null)
     if [ -n "$other" ] && [ -d "/proc/$other" ]; then
-        log "REFUSED: koboy is already running as pid $other"
+        log "REFUSED: paperDS is already running as pid $other"
         exit 4
     fi
     # Nobody holds it: a SIGKILL of the script itself skips the traps and leaves
@@ -287,7 +287,11 @@ rm -f /tmp/nickel-hardware-status
 # A bandwidth optimisation, not a precondition: at 8bpp a refresh moves a
 # quarter of the bytes, and the pipeline already outputs gray8. If it fails,
 # the native depth is perfectly playable, so this is a warning and not an exit.
-if fbdepth -d 8 >>"$LOG" 2>&1; then
+# Colour on DS screens (nds_color = 1..3) needs the native 32bpp, so the
+# switch is skipped then.
+if grep -Eq '^[[:space:]]*nds_color[[:space:]]*=[[:space:]]*[1-3]' "$INI" 2>/dev/null; then
+    log "nds_color set: staying at ${ORIG_BPP}bpp for colour"
+elif fbdepth -d 8 >>"$LOG" 2>&1; then
     log "framebuffer at $(fbdepth -g 2>/dev/null)bpp"
 else
     log "WARNING could not switch to 8bpp; continuing at ${ORIG_BPP}bpp"
@@ -297,7 +301,7 @@ fi
 log "exec: $KOBOY --config $INI"
 "$KOBOY" --config "$INI" >>"$LOG" 2>&1
 rc=$?
-log "koboy exited rc=$rc"
+log "paperds exited rc=$rc"
 
 # restore() runs from the EXIT trap; nothing to call here.
 exit "$rc"

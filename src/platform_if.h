@@ -48,5 +48,12 @@ typedef struct koboy_platform {
        because a monitor has no waveforms at all and inventing one would be
        device theatre. */
     const char *(*wfm_fast_name)(void *ctx);
+    /* Blit 0x00RRGGBB pixels and refresh them with a COLOUR waveform:
+       GLRC16 without a flash, or with `clean` a flashing GCC16 (truer colour,
+       several times slower). Optional (null-check). Returns false when this
+       panel or this framebuffer depth cannot show colour -- callers then stay
+       in grey. Slow either way, so only for content that has stopped moving. */
+    bool     (*present_rgb32)(void *ctx, const uint32_t *px, int w, int h,
+                              int stride, int x, int y, bool clean);
 } koboy_platform;
 #endif

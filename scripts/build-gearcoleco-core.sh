@@ -27,8 +27,8 @@
 # that no .rom ever gets into the package. The owner supplies it:
 #
 #   put colecovision.rom (8192 bytes) beside the koboy binary, in
-#   .adds/koboy/ -- that is the directory koboy answers GET_SYSTEM_DIRECTORY
-#   with (src/core.c, resolved from koboy.ini's save_dir). `coleco.rom` also
+#   .adds/paperds/ -- that is the directory koboy answers GET_SYSTEM_DIRECTORY
+#   with (src/core.c, resolved from paperds.ini's save_dir). `coleco.rom` also
 #   works; the core tries colecovision.rom first and falls back to it
 #   (platforms/libretro/libretro.cpp, load_bootroms).
 #

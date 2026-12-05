@@ -106,7 +106,7 @@ int screen_list(koboy_platform *pf, koboy_input *in, koboy_ui_list *u,
 int screen_menu(koboy_platform *pf, koboy_input *in, uint8_t *panel,
                 int stride, int pw, int ph, bool has_states,
                 koboy_gray_map map, int divisor,
-                bool dither, koboy_wfm_policy wfm, int shot_next,
+                bool dither, koboy_wfm_policy wfm, int shot_next, int nds_screens, int nds_color, int online_mode,
                 const koboy_input_state *script, int *script_i, int script_n)
 {
     const char *items[MENU_COUNT];
@@ -125,9 +125,18 @@ int screen_menu(koboy_platform *pf, koboy_input *in, uint8_t *panel,
     items[MENU_CHOOSE_ROM]  = "CHOOSE ROM";
     items[MENU_RESUME]      = "RESUME";
     items[MENU_QUIT]        = "QUIT";
+    static const char *const scr[] = { "SCREENS: BOTH", "SCREENS: TOP ONLY", "SCREENS: BOTTOM ONLY" };
+    items[MENU_SCREENS]     = (nds_screens >= 0 && nds_screens <= 2) ? scr[nds_screens] : "";
+    static const char *const col[] = { "COLOUR: OFF", "COLOUR: TOP SCREEN",
+                                       "COLOUR: BOTTOM SCREEN", "COLOUR: BOTH SCREENS" };
+    items[MENU_COLOUR]      = (nds_color >= 0 && nds_color <= 3) ? col[nds_color] : "";
+    static const char *const onl[] = { "ONLINE: OFF", "ONLINE: ALTWFC",
+                                       "ONLINE: WIIMMFI (KAERU)", "ONLINE: CUSTOM SERVER" };
+    items[MENU_ONLINE]      = (online_mode >= 0 && online_mode <= 3) ? onl[online_mode] : onl[0];
 
     koboy_ui_list list;
-    ui_list_init(&list, "MENU", items, MENU_COUNT,
+    /* the SCREENS and COLOUR rows exist only for a DS game (nds_screens >= 0) */
+    ui_list_init(&list, "MENU", items, nds_screens >= 0 ? MENU_COUNT : MENU_SCREENS,
                  KOBOY_CHROME_MARGIN, KOBOY_CHROME_MARGIN,
                  pw - 2 * KOBOY_CHROME_MARGIN, ph - 2 * KOBOY_CHROME_MARGIN);
 

@@ -34,7 +34,7 @@ TEST_MAIN({
     CHECK_EQ_INT(romlist_is_rom("KIRBY.GBC"), 1);
     CHECK_EQ_INT(romlist_is_rom("SAVE.srm"), 0);
     CHECK_EQ_INT(romlist_is_rom("NOTES.txt"), 0);
-    CHECK_EQ_INT(romlist_is_rom("koboy.ini"), 0);
+    CHECK_EQ_INT(romlist_is_rom("paperds.ini"), 0);
     /* A bare ".gb" has no stem; still a rom by extension, and the browser
        must not crash on it. */
     CHECK_EQ_INT(romlist_is_rom(".gb"), 1);

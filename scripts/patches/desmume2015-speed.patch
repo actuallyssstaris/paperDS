@@ -1,8 +1,28 @@
+diff --git a/desmume/Makefile.common b/desmume/Makefile.common
+index 2dd2e87..677f6a6 100644
+--- a/desmume/Makefile.common
++++ b/desmume/Makefile.common
+@@ -14,6 +14,7 @@ SOURCES_CXX := \
+ 	$(CORE_DIR)/path.cpp \
+ 	$(CORE_DIR)/readwrite.cpp \
+ 	$(CORE_DIR)/wifi.cpp \
++	$(CORE_DIR)/paperds_nat.cpp \
+ 	$(CORE_DIR)/MMU.cpp \
+ 	$(CORE_DIR)/NDSSystem.cpp \
+ 	$(CORE_DIR)/render3D.cpp \
 diff --git a/desmume/Makefile.libretro b/desmume/Makefile.libretro
-index 6a05924..f356c1d 100644
+index 6a05924..747964c 100644
 --- a/desmume/Makefile.libretro
 +++ b/desmume/Makefile.libretro
-@@ -325,7 +325,7 @@ include Makefile.common
+@@ -25,6 +25,7 @@ CORE_DIR := src
+ GIT_VERSION := " $(shell git rev-parse --short HEAD || echo unknown)"
+ ifneq ($(GIT_VERSION)," unknown")
+ 	CXXFLAGS += -DGIT_VERSION=\"$(GIT_VERSION)\"
++	CXXFLAGS += -DEXPERIMENTAL_WIFI_COMM
+ endif
+ 
+ # Unix
+@@ -325,7 +326,7 @@ include Makefile.common
  ifeq ($(DEBUG), 1)
     CXXFLAGS += -O0 -g
  else
@@ -11,6 +31,73 @@ index 6a05924..f356c1d 100644
  endif
  
  ifeq ($(RETRO_PROFILE),1)
+diff --git a/desmume/src/NDSSystem.cpp b/desmume/src/NDSSystem.cpp
+index 776d8e2..1bc1abb 100644
+--- a/desmume/src/NDSSystem.cpp
++++ b/desmume/src/NDSSystem.cpp
+@@ -1175,6 +1175,16 @@ static void initSchedule()
+ //				= 33513982 cycles per second
+ // 				= 33.513982 cycles per microsecond
+ const u64 kWifiCycles = 67;//34*2;
++
++// paperDS: switch the wifi clock on or off on a running game
++void paperds_wifi_apply(void)
++{
++#ifdef EXPERIMENTAL_WIFI_COMM
++	extern bool paperds_wifi_enabled;
++	sequencer.wifi.enabled = paperds_wifi_enabled;
++	sequencer.wifi.timestamp = nds_timer + kWifiCycles;
++#endif
++}
+ //(this isn't very precise. I don't think it needs to be)
+ 
+ void Sequencer::init()
+@@ -1204,7 +1214,8 @@ void Sequencer::init()
+ 
+ 
+ 	#ifdef EXPERIMENTAL_WIFI_COMM
+-	wifi.enabled = true;
++	extern bool paperds_wifi_enabled;
++	wifi.enabled = paperds_wifi_enabled;
+ 	wifi.timestamp = kWifiCycles;
+ 	#else
+ 	wifi.enabled = false;
+@@ -1494,7 +1505,7 @@ u64 Sequencer::findNext()
+ 	if(gxfifo.enabled) next = _fast_min(next,gxfifo.next());
+ 
+ #ifdef EXPERIMENTAL_WIFI_COMM
+-	next = _fast_min(next,wifi.next());
++	if(wifi.enabled) next = _fast_min(next,wifi.next());
+ #endif
+ 
+ #define test(X,Y) if(dma_##X##_##Y .isEnabled()) next = _fast_min(next,dma_##X##_##Y .next());
+@@ -1555,8 +1566,8 @@ void Sequencer::execHardware()
+ #ifdef EXPERIMENTAL_WIFI_COMM
+ 	if(wifi.isTriggered())
+ 	{
+-		WIFI_usTrigger();
+-		wifi.timestamp += kWifiCycles;
++		for(int wi = 0; wi < 16; wi++) WIFI_usTrigger();
++		wifi.timestamp += kWifiCycles * 16;
+ 	}
+ #endif
+ 	
+@@ -2208,7 +2219,15 @@ bool NDS_FakeBoot()
+ 	// Create the dummy firmware
+ 	//EDIT - whats dummy firmware and how is relating to the above?
+ 	//it seems to be emplacing basic firmware data into MMU.fw.data
++	{
++		extern void paperds_fw_mac(u8 *mac);
++		paperds_fw_mac(FW_Mac);
++	}
+ 	NDS_CreateDummyFirmware(&CommonSettings.fw_config);
++	{
++		extern void paperds_fw_restore(u8 *fw);
++		paperds_fw_restore(MMU.fw.data);
++	}
+ 	
+ 	//firmware loads the game card arm9 and arm7 programs as specified in rom header
+ 	{
 diff --git a/desmume/src/SPU.cpp b/desmume/src/SPU.cpp
 index 408a9d2..4a14289 100644
 --- a/desmume/src/SPU.cpp
@@ -36,6 +123,93 @@ index 408a9d2..4a14289 100644
                 break;
           }
  		}
+diff --git a/desmume/src/firmware.cpp b/desmume/src/firmware.cpp
+index 80e48e7..fd8ad82 100644
+--- a/desmume/src/firmware.cpp
++++ b/desmume/src/firmware.cpp
+@@ -997,6 +997,11 @@ void fw_reset_com(fw_memory_chip *mc)
+ 		{
+ 			firmware->saveSettings();
+ 		}
++		if (mc->isFirmware)
++		{
++			extern void paperds_fw_save(const u8 *fw);
++			paperds_fw_save(mc->data);
++		}
+ 		mc->write_enable = FALSE;
+ 	}
+ 
+diff --git a/desmume/src/libretro/libretro.cpp b/desmume/src/libretro/libretro.cpp
+index 4d32d23..dad5b0e 100644
+--- a/desmume/src/libretro/libretro.cpp
++++ b/desmume/src/libretro/libretro.cpp
+@@ -576,10 +576,31 @@ static void MicrophoneToggle(void)
+       NDS_setMic(true);
+ }
+ 
++void paperds_wifi_apply(void);
++extern bool paperds_wifi_enabled;
++extern char paperds_wfc_dns[64];
++
+ static void check_variables(bool first_boot)
+ {
+     struct retro_variable var = {0};
+ 
++   {  /* paperDS: online play and the revival DNS server */
++      struct retro_variable ov = { "desmume_online", NULL };
++      bool on = environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &ov) && ov.value &&
++                !strcmp(ov.value, "enabled");
++      struct retro_variable dv = { "desmume_wfc_dns", NULL };
++      if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &dv) && dv.value && *dv.value)
++         snprintf(paperds_wfc_dns, 64, "%s", dv.value);
++      extern char paperds_fw_path[512];
++      const char *sd = NULL;
++      if (!paperds_fw_path[0] && environ_cb(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &sd) && sd)
++         snprintf(paperds_fw_path, 512, "%s/paperds-wfc.bin", sd);
++      if (on != paperds_wifi_enabled) {
++         paperds_wifi_enabled = on;
++         if (!first_boot) paperds_wifi_apply();
++      }
++   }
++
+    if (first_boot)
+    {
+       var.key = "desmume_internal_resolution";
+@@ -1033,6 +1054,8 @@ void retro_set_environment(retro_environment_t cb)
+    {
+       { "desmume_internal_resolution", "Internal resolution (restart); 256x192|512x384|768x576|1024x768|1280x960|1536x1152|1792x1344|2048x1536|2304x1728|2560x1920" },
+       { "desmume_num_cores", "CPU cores; 1|2|3|4" },
++      { "desmume_online", "Online play (WFC revival); disabled|enabled" },
++      { "desmume_wfc_dns", "WFC DNS server; 178.62.43.212|172.104.88.237" },
+ #ifdef HAVE_JIT
+ #if defined(IOS) || defined(ANDROID)
+       { "desmume_cpu_mode", "CPU mode; interpreter|jit" },
+@@ -1727,6 +1750,25 @@ bool retro_load_game(const struct retro_game_info *game)
+ 
+    environ_cb(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, desc);
+ 
++   {  /* paperDS: owner-supplied BIOS, never shipped */
++      const char *sys = NULL;
++      CommonSettings.UseExtBIOS = false;
++      if (environ_cb(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &sys) && sys) {
++         char p7[256], p9[256];
++         snprintf(p7, sizeof p7, "%s/bios7.bin", sys);
++         snprintf(p9, sizeof p9, "%s/bios9.bin", sys);
++         FILE *a = fopen(p7, "rb"), *b = fopen(p9, "rb");
++         if (a && b) {
++            strcpy(CommonSettings.ARM7BIOS, p7);
++            strcpy(CommonSettings.ARM9BIOS, p9);
++            CommonSettings.UseExtBIOS = true;
++            fprintf(stderr, "paperds: using bios7.bin + bios9.bin\n");
++         }
++         if (a) fclose(a);
++         if (b) fclose(b);
++      }
++   }
++
+    execute = NDS_LoadROM(game->path);
+ 
+    if (execute == -1)
 diff --git a/desmume/src/utils/arm_arm/arm_gen.cpp b/desmume/src/utils/arm_arm/arm_gen.cpp
 index d80d29a..5acd00d 100644
 --- a/desmume/src/utils/arm_arm/arm_gen.cpp
@@ -86,3 +260,37 @@ index 05fb995..395631e 100644
  
        // Code Gen: Memory
        void mem_op(AG_MEM_OP op, reg_t rd, reg_t rn, const mem2& arg, AG_MEM_FLAGS flags = MEM_NONE, AG_COND cond = AL);
+diff --git a/desmume/src/wifi.cpp b/desmume/src/wifi.cpp
+index 75af9be..386a8d2 100644
+--- a/desmume/src/wifi.cpp
++++ b/desmume/src/wifi.cpp
+@@ -75,8 +75,9 @@ pcap_t *wifi_bridge = NULL;
+ #define PCAP_OPENFLAG_PROMISCUOUS 1
+ #endif
+ 
+-static WifiHandler _defaultHandler;
+-WifiHandler *CurrentWifiHandler = &_defaultHandler;
++// paperDS: packets go through a built-in NAT (paperds_nat.cpp), not pcap
++WifiHandler *paperds_wifi_handler(void);
++WifiHandler *CurrentWifiHandler = paperds_wifi_handler();
+ 
+ wifimac_t wifiMac;
+ SoftAP_t SoftAP;
+@@ -953,7 +954,7 @@ static void WIFI_PreTXAdjustments(u32 slot)
+ 
+ 	// Calculate and set FCS
+ 	u32 crc32 = WIFI_calcCRC32((u8*)&wifiMac.RAM[address + 6], txLen - 4);
+-	*(u32*)&wifiMac.RAM[address + 6 + ((txLen-4) >> 1)] = crc32;
++	memcpy((u8*)&wifiMac.RAM[address + 6] + (txLen - 4), &crc32, 4);
+ }
+ 
+ void WIFI_write16(u32 address, u16 val)
+@@ -2274,7 +2275,7 @@ void SoftAP_SendPacket(u8 *packet, u32 len)
+ 				if (SoftAP.status != APStatus_Associated)
+ 					return;
+ 
+-				if (SoftAP_IsDNSRequestToWFC(*(u16*)&packet[30], &packet[32]))
++				if (false && SoftAP_IsDNSRequestToWFC(*(u16*)&packet[30], &packet[32]))
+ 				{
+ 					SoftAP_Deauthenticate();
+ 					return;

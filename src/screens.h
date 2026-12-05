@@ -39,6 +39,9 @@ extern volatile sig_atomic_t koboy_stop;
 enum {
     MENU_SAVE = 0, MENU_LOAD, MENU_RESET, MENU_GRAY, MENU_FRAMES, MENU_MOTION,
     MENU_SHOT, MENU_CHOOSE_ROM, MENU_RESUME, MENU_QUIT,
+    MENU_SCREENS,           /* DS only; last so no existing row moves */
+    MENU_COLOUR,            /* DS only */
+    MENU_ONLINE,            /* DS only */
     MENU_COUNT
 };
 
@@ -63,7 +66,7 @@ int screen_list(koboy_platform *pf, koboy_input *in, koboy_ui_list *u,
 int screen_menu(koboy_platform *pf, koboy_input *in, uint8_t *panel,
                 int stride, int pw, int ph, bool has_states,
                 koboy_gray_map map, int divisor,
-                bool dither, koboy_wfm_policy wfm, int shot_next,
+                bool dither, koboy_wfm_policy wfm, int shot_next, int nds_screens, int nds_color, int online_mode,
                 const koboy_input_state *script, int *script_i, int script_n);
 
 /* SAVE/LOAD STATE's slot list. Returns the slot (1-based), or 0 for BACK. */

@@ -43,6 +43,7 @@
 
 #include <sys/ioctl.h>
 #include <linux/input.h>
+#include <linux/fb.h>
 
 #define RAWKEY_RING   32
 #define MAX_KEY_NODES 4
@@ -99,6 +100,10 @@ typedef struct {
 
     uint16_t raw[RAWKEY_RING];
     int      raw_head, raw_tail;
+    /* Colour: only on a Kaleido panel at 32bpp. Byte offsets of each channel
+       inside a pixel, read off the driver rather than assumed BGRA. */
+    bool     color_panel;
+    int      roff, goff, boff, aoff;
 } kobo_ctx;
 
 /* ------------------------------------------------------------------ helpers */
@@ -305,10 +310,10 @@ static bool node_has_abs(int fd, unsigned int code)
  *   btn_touch=0  the lift CANNOT be read from BTN_TOUCH on this panel, which
  *            is the assumption the first fix rested on.
  *   st=1 mt=0  a pre-multitouch panel: position is ABS_X/ABS_Y only.
- * `trace_touch = true` in koboy.ini then dumps the events themselves. */
+ * `trace_touch = true` in paperds.ini then dumps the events themselves. */
 static void touch_caps(kobo_ctx *k, int fd)
 {
-    kobo_say(k, "koboy: touch caps mt=%d slot=%d st=%d btn_touch=%d "
+    kobo_say(k, "paperds: touch caps mt=%d slot=%d st=%d btn_touch=%d "
                 "tool_finger=%d pressure=%d mt_pressure=%d touch_major=%d\n",
              node_has_abs(fd, ABS_MT_POSITION_X) ? 1 : 0,
              node_has_abs(fd, ABS_MT_SLOT)       ? 1 : 0,
@@ -338,7 +343,7 @@ static void touch_axes(kobo_ctx *k, int fd, const char *path, const char *name)
     k->raw_max_x = mx;
     k->raw_max_y = my;
     k->transpose = (mx > my);
-    kobo_say(k, "koboy: touch %s (%s) raw %dx%d transpose=%d\n",
+    kobo_say(k, "paperds: touch %s (%s) raw %dx%d transpose=%d\n",
              path, name, mx, my, k->transpose ? 1 : 0);
     /* Both scan paths reach here, so the capability line cannot be missed by
        taking the KOBOY_TOUCH_DEV override instead of the classification. */
@@ -356,7 +361,7 @@ static void open_input(kobo_ctx *k)
     if (forced && forced[0]) {
         int fd = open(forced, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
         if (fd < 0) {
-            kobo_say(k, "koboy: KOBOY_TOUCH_DEV=%s cannot be opened: %s\n",
+            kobo_say(k, "paperds: KOBOY_TOUCH_DEV=%s cannot be opened: %s\n",
                      forced, strerror(errno));
         } else {
             k->touch_fd = fd;
@@ -390,7 +395,7 @@ static void open_input(kobo_ctx *k)
     FBInkInputDevice *dev = fbink_input_scan(INPUT_TOUCHSCREEN | INPUT_KEY, 0,
                                              NO_RECAP, &n);
     if (!dev) {
-        kobo_say(k, "koboy: fbink_input_scan found no input devices\n");
+        kobo_say(k, "paperds: fbink_input_scan found no input devices\n");
         return;
     }
 
@@ -427,7 +432,7 @@ static void open_input(kobo_ctx *k)
             k->key_fd[idx]        = fd;
             k->key_has_power[idx] = (d->type & INPUT_POWER_BUTTON) ||
                                     node_has_key(fd, KEY_POWER);
-            kobo_say(k, "koboy: keys %s (%s)%s\n", d->path, d->name,
+            kobo_say(k, "paperds: keys %s (%s)%s\n", d->path, d->name,
                      k->key_has_power[idx] ? " [carries KEY_POWER]" : "");
             continue;
         }
@@ -454,7 +459,7 @@ static void open_input(kobo_ctx *k)
     }
 
     if (k->touch_fd < 0 && k->n_key == 0)
-        kobo_say(k, "koboy: no usable input node -- is Nickel still running? "
+        kobo_say(k, "paperds: no usable input node -- is Nickel still running? "
                     "it holds EVIOCGRAB on every event node\n");
 }
 
@@ -481,7 +486,7 @@ static void gamepad_rescan(kobo_ctx *k)
 
     int fd = open(node, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) {
-        kobo_say(k, "koboy: cannot open gamepad %s: %s\n", node, strerror(errno));
+        kobo_say(k, "paperds: cannot open gamepad %s: %s\n", node, strerror(errno));
         return;
     }
 
@@ -492,7 +497,7 @@ static void gamepad_rescan(kobo_ctx *k)
        class of bug for a device where grabbing buys nothing. */
     k->pad_fd = fd;
     snprintf(k->pad_node, sizeof k->pad_node, "%s", node);
-    kobo_say(k, "koboy: gamepad %s\n", k->pad_node);
+    kobo_say(k, "paperds: gamepad %s\n", k->pad_node);
 }
 
 /* ------------------------------------------------------------------ vtable */
@@ -522,11 +527,11 @@ static bool kobo_init(void *ctx, const koboy_config *c)
 
     k->fbfd = fbink_open();
     if (k->fbfd < 0) {
-        kobo_say(k, "koboy: fbink_open failed: %s\n", strerror(errno));
+        kobo_say(k, "paperds: fbink_open failed: %s\n", strerror(errno));
         return false;
     }
     if (fbink_init(k->fbfd, &k->fb) < 0) {
-        kobo_say(k, "koboy: fbink_init failed\n");
+        kobo_say(k, "paperds: fbink_init failed\n");
         goto fail;
     }
 
@@ -539,6 +544,18 @@ static bool kobo_init(void *ctx, const koboy_config *c)
     k->stride = st.scanline_stride;
     k->bpp    = st.bpp;
     k->inverted_gray = st.inverted_grayscale;
+    k->color_panel   = st.has_color_panel;
+    {
+        struct fb_var_screeninfo vi;
+        k->roff = 2; k->goff = 1; k->boff = 0; k->aoff = 3;   /* BGRA guess */
+        if (ioctl(k->fbfd, FBIOGET_VSCREENINFO, &vi) == 0 && vi.bits_per_pixel == 32) {
+            k->roff = (int)vi.red.offset / 8;
+            k->goff = (int)vi.green.offset / 8;
+            k->boff = (int)vi.blue.offset / 8;
+            k->aoff = 6 - k->roff - k->goff - k->boff;
+            if (k->aoff < 0 || k->aoff > 3) k->aoff = 3;
+        }
+    }
 
     /* ORIGIN. FBInkState.view_vert_origin is NOT the framebuffer viewport
        origin: FBInk documents it as "viewport + viewVertOffset", where
@@ -555,25 +572,25 @@ static bool kobo_init(void *ctx, const koboy_config *c)
     if (k->origin_y < 0) k->origin_y = 0;
 
     if (k->view_w <= 0 || k->view_h <= 0 || k->stride == 0) {
-        kobo_say(k, "koboy: implausible framebuffer geometry %dx%d stride=%u\n",
+        kobo_say(k, "paperds: implausible framebuffer geometry %dx%d stride=%u\n",
                  k->view_w, k->view_h, k->stride);
         goto fail;
     }
     if (k->bpp != 8 && k->bpp != 16 && k->bpp != 32) {
-        kobo_say(k, "koboy: unsupported framebuffer depth %ubpp\n", k->bpp);
+        kobo_say(k, "paperds: unsupported framebuffer depth %ubpp\n", k->bpp);
         goto fail;
     }
 
     k->fbmem = fbink_get_fb_pointer(k->fbfd, &k->fbmem_len);
     if (!k->fbmem) {
-        kobo_say(k, "koboy: fbink_get_fb_pointer failed\n");
+        kobo_say(k, "paperds: fbink_get_fb_pointer failed\n");
         goto fail;
     }
     /* The blit trusts stride arithmetic; make sure the mapping is actually big
        enough for the last visible row before writing a single byte into it. */
     size_t need = (size_t)k->stride * (size_t)(k->origin_y + k->view_h);
     if (k->fbmem_len < need) {
-        kobo_say(k, "koboy: framebuffer mapping is %zu bytes, need %zu\n",
+        kobo_say(k, "paperds: framebuffer mapping is %zu bytes, need %zu\n",
                  k->fbmem_len, need);
         goto fail;
     }
@@ -581,7 +598,7 @@ static bool kobo_init(void *ctx, const koboy_config *c)
     probe_du4_capable(k, &st);
     map_waveforms(k);
 
-    kobo_say(k, "koboy: %s (id %u, %s, %s), %dx%d @ %ubpp, stride %u bytes "
+    kobo_say(k, "paperds: %s (id %u, %s, %s), %dx%d @ %ubpp, stride %u bytes "
                 "(%u px), origin (%d,%d), fast=%s\n",
              st.device_name, (unsigned)st.device_id, st.device_codename,
              st.device_platform, k->view_w, k->view_h, k->bpp, k->stride,
@@ -616,7 +633,7 @@ static bool kobo_init(void *ctx, const koboy_config *c)
            top then turns one wrong answer into three. See
            docs/FOLLOWUPS.md #116 and docs/kobo-touch-protocols.md; if this
            line is in somebody's log, that entry is what to read. */
-        kobo_say(k, "koboy: WARNING FBInk reports touchSwapAxes=%d but the axis "
+        kobo_say(k, "paperds: WARNING FBInk reports touchSwapAxes=%d but the axis "
                     "maxima say %d. Trusting the maxima and dropping FBInk's "
                     "mirror quirks. This has never been seen on real hardware "
                     "-- if touches land wrongly, see docs/FOLLOWUPS.md #116\n",
@@ -632,7 +649,7 @@ static bool kobo_init(void *ctx, const koboy_config *c)
        resolved answer means one line settles both whether they agreed and what
        koboy ended up doing. */
     if (k->touch_fd >= 0)
-        kobo_say(k, "koboy: touch transform transpose=%d flip_x=%d flip_y=%d "
+        kobo_say(k, "paperds: touch transform transpose=%d flip_x=%d flip_y=%d "
                     "(FBInk said swap=%d mirror_x=%d mirror_y=%d)\n",
                  k->transpose ? 1 : 0, k->flip_x ? 1 : 0, k->flip_y ? 1 : 0,
                  st.touch_swap_axes ? 1 : 0, st.touch_mirror_x ? 1 : 0,
@@ -719,6 +736,36 @@ static bool kobo_blit_gray8(void *ctx, const uint8_t *px, int w, int h,
    against 39.2 ms waited, and the emulator has 16.7 ms per core frame. The
    EPDC queues and merges on its own. (The reference device is also flagged
    unreliableWaitFor, so the wait can time out outright.) */
+/* Colour present: the pixels in, then one flashing GCC16 refresh over them.
+   Refuses (false) on a mono panel or below 32bpp, where there is nowhere to
+   put a colour -- the caller then stays in grey. */
+static bool kobo_present_rgb32(void *ctx, const uint32_t *px, int w, int h,
+                               int stride, int x, int y, bool clean)
+{
+    kobo_ctx *k = ctx;
+    if (!k->color_panel || k->bpp != 32 || !k->fbmem || !px) return false;
+    if (w <= 0 || h <= 0 || stride < w) return false;
+    if (x < 0 || y < 0 || x + w > k->view_w || y + h > k->view_h) return false;
+    unsigned char *base = k->fbmem + (size_t)(y + k->origin_y) * k->stride
+                                   + (size_t)(x + k->origin_x) * 4;
+    for (int row = 0; row < h; row++) {
+        const uint32_t *sp = px + (size_t)row * stride;
+        unsigned char *dp = base + (size_t)row * k->stride;
+        for (int col = 0; col < w; col++, dp += 4) {
+            uint32_t v = sp[col];
+            dp[k->roff] = (unsigned char)(v >> 16);
+            dp[k->goff] = (unsigned char)(v >> 8);
+            dp[k->boff] = (unsigned char)v;
+            dp[k->aoff] = 0xFF;
+        }
+    }
+    FBInkConfig cfg = k->fb;
+    cfg.wfm_mode    = clean ? WFM_GCC16 : WFM_GLRC16;
+    cfg.is_flashing = clean;
+    return fbink_refresh(k->fbfd, (uint32_t)(y + k->origin_y), (uint32_t)(x + k->origin_x),
+                         (uint32_t)w, (uint32_t)h, &cfg) == EXIT_SUCCESS;
+}
+
 static bool kobo_refresh(void *ctx, int x, int y, int w, int h,
                          koboy_refresh_mode mode)
 {
@@ -749,7 +796,7 @@ static bool kobo_refresh(void *ctx, int x, int y, int w, int h,
        ignores waveform modes entirely, so this is not observable on the
        desktop at all. */
     if (k->trace)
-        kobo_say(k, "koboy: refresh %-4s %s %dx%d at (%d,%d) -> fb (%d,%d) %luus\n",
+        kobo_say(k, "paperds: refresh %-4s %s %dx%d at (%d,%d) -> fb (%d,%d) %luus\n",
                  k->wfm_name[mode], k->flash[mode] ? "flash" : "     ",
                  w, h, x, y, x + k->origin_x, y + k->origin_y,
                  (unsigned long)dt);
@@ -782,7 +829,7 @@ static bool drain(kobo_ctx *k, int fd, bool is_key, koboy_input *in)
 
         size_t m = 0;
         for (size_t i = 0; i < cnt; i++) {
-            /* THE RAW STREAM, when koboy.ini asks for it. One line per event,
+            /* THE RAW STREAM, when paperds.ini asks for it. One line per event,
                before koboy interprets any of it -- the point is to record what
                the PANEL said, not what the decode made of it, because the two
                disagreeing is the whole class of bug this exists for. SYN
@@ -791,7 +838,7 @@ static bool drain(kobo_ctx *k, int fd, bool is_key, koboy_input *in)
                finger from another, so a trace that dropped them would hide
                exactly what it was opened to find. */
             if (k->cfg.trace_touch && !is_key)
-                kobo_say(k, "koboy: ev type=%u code=%u value=%d\n",
+                kobo_say(k, "paperds: ev type=%u code=%u value=%d\n",
                          (unsigned)ev[i].type, (unsigned)ev[i].code,
                          (int)ev[i].value);
             if (ev[i].type == EV_KEY) {
@@ -835,7 +882,7 @@ static bool kobo_poll_input(void *ctx, struct koboy_input *in)
        ABS_HAT0X/Y events go through regardless -- drain() forwards every event
        type, and input.c's hat decode makes d-pad bits of them. */
     if (k->pad_fd >= 0 && !drain(k, k->pad_fd, true, in)) {
-        kobo_say(k, "koboy: gamepad %s lost\n", k->pad_node);
+        kobo_say(k, "paperds: gamepad %s lost\n", k->pad_node);
         close(k->pad_fd);
         k->pad_fd = -1;
     }
@@ -941,6 +988,7 @@ koboy_platform *platform_kobo_create(void)
     pf->battery_percent = kobo_battery_percent;
     pf->set_wfm_policy  = kobo_set_wfm_policy;
     pf->wfm_fast_name   = kobo_wfm_fast_name;
+    pf->present_rgb32   = kobo_present_rgb32;
     return pf;
 }
 

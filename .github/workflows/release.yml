@@ -43,7 +43,7 @@
 # NOTHING IS DOWNLOADED THAT IS NOT VERIFIED. The core dependency closure is
 # checked by scripts/verify-core.sh as the last step of every build script,
 # and tests/test_dist.sh re-checks the finished archive -- every core present
-# by name, no ROM, no BIOS, nothing written outside .adds/koboy/.
+# by name, no ROM, no BIOS, nothing written outside .adds/paperds/.
 name: release
 
 on:
@@ -392,7 +392,7 @@ jobs:
           make probe-dist
 
       # The packaging contract, on the artefact that actually ships: every
-      # core present by name, nothing outside .adds/koboy/, no KoboRoot.tgz,
+      # core present by name, nothing outside .adds/paperds/, no KoboRoot.tgz,
       # no ROM, no BIOS, under the size cap. `make dist` inside it is a no-op
       # by this point.
       - name: Packaging contract
@@ -401,11 +401,11 @@ jobs:
       - name: What is being released
         run: |
           ls -la dist/*.zip
-          unzip -l "dist/koboy-${{ needs.check.outputs.version }}.zip" | tail -3
+          unzip -l "dist/paperds-${{ needs.check.outputs.version }}.zip" | tail -3
 
       - uses: actions/upload-artifact@v4
         with:
-          name: koboy-${{ needs.check.outputs.version }}
+          name: paperds-${{ needs.check.outputs.version }}
           path: dist/*.zip
           if-no-files-found: error
 
@@ -439,5 +439,5 @@ jobs:
           gh release create "${GITHUB_REF#refs/tags/}" \
             --title "koboy $v" \
             --notes-file "$RUNNER_TEMP/notes.md" \
-            "dist/koboy-$v.zip#koboy $v (all fifteen systems)" \
+            "dist/paperds-$v.zip#paperDS $v" \
             "dist/koboy-probe-$v.zip#koboy-probe $v (device profiler only)"

@@ -483,7 +483,7 @@ for pair in "3 40" "6 20"; do
              "wanted presented=$want_p"
         rm -rf "$romdir" "$ini" "$script"; exit 1; }
     # And the pacer itself agrees, read back off the LIVE pacer by main.c.
-    echo "$out" | grep -q "koboy: present_divisor $want_d\$" || {
+    echo "$out" | grep -q "paperds: present_divisor $want_d\$" || {
         echo "FAIL: log did not report present_divisor $want_d off the live pacer"
         rm -rf "$romdir" "$ini" "$script"; exit 1; }
 done
@@ -536,7 +536,7 @@ for pair in "3 4" "4 6"; do
         echo "FAIL: scripted FRAMES run from $from exited $rc"
         rm -rf "$romdir" "$ini" "$script"; exit 1
     fi
-    echo "$out" | grep -q "koboy: present_divisor = $to\$" || {
+    echo "$out" | grep -q "paperds: present_divisor = $to\$" || {
         echo "FAIL: FRAMES did not cycle $from -> $to"
         rm -rf "$romdir" "$ini" "$script"; exit 1; }
     # PERSISTED, not merely applied: the menu and the ini key are one setting.
@@ -669,10 +669,10 @@ esac
 # 4. And the model is REPORTED, in the negative case too -- "did the throttle
 #    engage" is the first question any scrolling report asks, and a line that
 #    only appears when it is on cannot answer it.
-echo "$out_c" | grep -q '^koboy: settle model 0 ms + 0 ms/full rect' || {
+echo "$out_c" | grep -q '^paperds: settle model 0 ms + 0 ms/full rect' || {
     echo "FAIL: the disabled run did not report its settle model"
     rm -rf "$romdir" "$ini" "$script"; exit 1; }
-echo "$out_a" | grep -q '^koboy: settle model 100 ms + 0 ms/full rect' || {
+echo "$out_a" | grep -q '^paperds: settle model 100 ms + 0 ms/full rect' || {
     echo "FAIL: the base-only run did not report its settle model"
     rm -rf "$romdir" "$ini" "$script"; exit 1; }
 echo "ok: the settle hold throttles by AREA, is reported, and switches off cleanly"
@@ -685,7 +685,7 @@ out=$(KOBOY_STUB_ANIMATE=1 SDL_VIDEODRIVER=dummy timeout 30 ./build/koboy \
         --core build/stub_core.so --rom "$romdir/AAA TEST.gb" \
         --config "$ini" --panel 1264x1680 --frames 60 2>&1) || {
     echo "FAIL: clamped-settle run exited nonzero"; rm -rf "$romdir" "$ini" "$script"; exit 1; }
-echo "$out" | grep -q '^koboy: settle model 0 ms + 1000 ms/full rect' || {
+echo "$out" | grep -q '^paperds: settle model 0 ms + 1000 ms/full rect' || {
     echo "FAIL: settle_base_ms = -5 / settle_full_ms = 999999 was not clamped"
     echo "$out" | grep 'settle model'
     rm -rf "$romdir" "$ini" "$script"; exit 1; }
@@ -710,7 +710,7 @@ fi
 # balanced is entry 2 of luma/bright/balanced/equal/value, so "next" is equal
 # -- a value that is neither the default nor entry 0, so neither "the handler
 # did nothing" nor "the handler reset to the first entry" can pass this.
-echo "$out" | grep -q 'koboy: gray_map = equal$' || {
+echo "$out" | grep -q 'paperds: gray_map = equal$' || {
     echo "FAIL: GREYSCALE did not cycle balanced -> equal"
     rm -rf "$romdir" "$ini" "$script"; exit 1; }
 grep -q '^gray_map = equal$' "$ini" || {
@@ -755,7 +755,7 @@ while read -r fd fw td tw; do
             --core build/stub_core.so --rom "$romdir_m/AAA TEST.gb" \
             --config "$ini_m" --ui-script "$script_m" \
             --panel 1264x1680 --frames 60 2>&1) || rc=$?
-    echo "$out" | grep -E 'koboy: motion'
+    echo "$out" | grep -E 'paperds: motion'
     if [ "$rc" -ne 0 ]; then
         echo "FAIL: scripted MOTION run from $fd/$fw exited $rc"
         rm -rf "$romdir_m" "$ini_m" "$script_m"; exit 1
@@ -764,7 +764,7 @@ while read -r fd fw td tw; do
     # platform. A build whose video_set_dither was a no-op, or whose
     # set_wfm_policy never reached the backend, prints the old pair here and
     # fails -- while still writing the new one to the ini below.
-    want_log="koboy: motion = $td / $tw"
+    want_log="paperds: motion = $td / $tw"
     echo "$out" | grep -q "^$want_log\$" || {
         echo "FAIL: MOTION from $fd/$fw did not report \"$want_log\""
         rm -rf "$romdir_m" "$ini_m" "$script_m"; exit 1; }
@@ -800,11 +800,11 @@ rc=0
 out=$(SDL_VIDEODRIVER=dummy timeout 30 ./build/koboy \
         --core build/stub_core.so --rom "$romdir_m/AAA TEST.gb" \
         --config "$ini_m" --panel 1264x1680 --frames 30 2>&1) || rc=$?
-echo "$out" | grep -E 'koboy: motion'
+echo "$out" | grep -E 'paperds: motion'
 [ "$rc" -eq 0 ] || {
     echo "FAIL: a launch with force_dither = true, waveform_fast = du exited $rc"
     rm -rf "$romdir_m" "$ini_m" "$script_m"; exit 1; }
-echo "$out" | grep -q '^koboy: motion 1-bit / DU$' || {
+echo "$out" | grep -q '^paperds: motion 1-bit / DU$' || {
     echo "FAIL: the ini's motion pair did not reach the live pipeline and backend"
     rm -rf "$romdir_m" "$ini_m" "$script_m"; exit 1; }
 # The positive control's negative twin: the shipped default must report the
@@ -814,7 +814,7 @@ printf 'force_dither = false\nwaveform_fast = auto\n' > "$ini_m"
 out=$(SDL_VIDEODRIVER=dummy timeout 30 ./build/koboy \
         --core build/stub_core.so --rom "$romdir_m/AAA TEST.gb" \
         --config "$ini_m" --panel 1264x1680 --frames 30 2>&1) || rc=$?
-echo "$out" | grep -q '^koboy: motion 4-level / AUTO$' || {
+echo "$out" | grep -q '^paperds: motion 4-level / AUTO$' || {
     echo "FAIL: the default motion pair did not report 4-level / AUTO"
     rm -rf "$romdir_m" "$ini_m" "$script_m"; exit 1; }
 rm -rf "$romdir_m" "$ini_m" "$script_m"
@@ -837,16 +837,16 @@ if [ "$rc" -ne 0 ]; then
     echo "FAIL: scripted RESET GAME run exited $rc"
     rm -rf "$romdir" "$ini" "$script"; exit 1
 fi
-echo "$out" | grep -q 'koboy: present_divisor = ' && {
+echo "$out" | grep -q 'paperds: present_divisor = ' && {
     echo "FAIL: tapping RESET GAME changed present_divisor"
     rm -rf "$romdir" "$ini" "$script"; exit 1; }
-echo "$out" | grep -q 'koboy: gray_map = ' && {
+echo "$out" | grep -q 'paperds: gray_map = ' && {
     echo "FAIL: tapping RESET GAME changed gray_map"
     rm -rf "$romdir" "$ini" "$script"; exit 1; }
-echo "$out" | grep -q 'koboy: motion = ' && {
+echo "$out" | grep -q 'paperds: motion = ' && {
     echo "FAIL: tapping RESET GAME changed the motion pair"
     rm -rf "$romdir" "$ini" "$script"; exit 1; }
-echo "$out" | grep -q 'koboy: screenshot ' && {
+echo "$out" | grep -q 'paperds: screenshot ' && {
     echo "FAIL: tapping RESET GAME armed a screenshot"
     rm -rf "$romdir" "$ini" "$script"; exit 1; }
 grep -q '^present_divisor = 3$' "$ini" || {
@@ -901,7 +901,7 @@ command -v python3 >/dev/null 2>&1 || {
 shotroot=$(mktemp -d)
 romdir=$(mktemp -d)
 : > "$romdir/AAA TEST.gb"
-ini="$shotroot/koboy.ini"
+ini="$shotroot/paperds.ini"
 script="$shotroot/script"
 decoder="$shotroot/decode.py"
 
@@ -996,14 +996,14 @@ if [ "$rc" -ne 0 ]; then
     echo "$out"
     rm -rf "$romdir" "$shotroot"; exit 1
 fi
-echo "$out" | grep -q 'koboy: screenshot .*AAA_TEST-001\.png$' || {
+echo "$out" | grep -q 'paperds: screenshot .*AAA_TEST-001\.png$' || {
     echo "FAIL: the capture was not reported"; echo "$out"
     rm -rf "$romdir" "$shotroot"; exit 1; }
 
 # The game rect comes off the run's own log rather than being hardcoded, so
 # this keeps sampling the right rectangle if the faceplate geometry ever moves
 # -- and fails loudly instead of quietly measuring the wrong pixels.
-geom=$(echo "$out" | sed -n 's/^koboy: panel .*, game \([0-9]*\)x\([0-9]*\) at (\([0-9]*\),\([0-9]*\))$/\3 \4 \1 \2/p' | head -1)
+geom=$(echo "$out" | sed -n 's/^paperds: panel .*, game \([0-9]*\)x\([0-9]*\) at (\([0-9]*\),\([0-9]*\))$/\3 \4 \1 \2/p' | head -1)
 [ -n "$geom" ] || { echo "FAIL: could not read the game rect out of the log"
     echo "$out"; rm -rf "$romdir" "$shotroot"; exit 1; }
 
@@ -1022,7 +1022,7 @@ out=$(SDL_VIDEODRIVER=dummy timeout 60 ./build/koboy \
         --panel 1264x1680 --frames 200 2>&1) || rc=$?
 [ "$rc" -eq 0 ] || { echo "FAIL: the second run exited $rc"; echo "$out"
     rm -rf "$romdir" "$shotroot"; exit 1; }
-echo "$out" | grep -q 'koboy: screenshot .*AAA_TEST-002\.png$' || {
+echo "$out" | grep -q 'paperds: screenshot .*AAA_TEST-002\.png$' || {
     echo "FAIL: a relaunch restarted the screenshot counter"; echo "$out"
     rm -rf "$romdir" "$shotroot"; exit 1; }
 # shellcheck disable=SC2086
@@ -1067,7 +1067,7 @@ if [ "$rc" -ne 0 ]; then
     echo "FAIL: scripted SAVE STATE exited $rc (124 means the slot picker hung)"
     rm -rf "$romdir" "$savedir" "$script"; exit 1
 fi
-echo "$out" | grep -q '^koboy: saved state 1$' || {
+echo "$out" | grep -q '^paperds: saved state 1$' || {
     echo "FAIL: the script did not save to slot 1"
     rm -rf "$romdir" "$savedir" "$script"; exit 1; }
 # The FILE, not just the message -- and slot 1's name specifically, so a
@@ -1088,7 +1088,7 @@ if [ "$rc" -ne 0 ]; then
     echo "FAIL: scripted LOAD STATE exited $rc"
     rm -rf "$romdir" "$savedir" "$script"; exit 1
 fi
-echo "$out" | grep -q '^koboy: loaded state 1$' || {
+echo "$out" | grep -q '^paperds: loaded state 1$' || {
     echo "FAIL: the script did not load slot 1"
     rm -rf "$romdir" "$savedir" "$script"; exit 1; }
 rm -rf "$romdir" "$savedir" "$script"
@@ -1152,7 +1152,7 @@ out=$(SDL_VIDEODRIVER=dummy timeout 30 "$d/koboy" --rom "$d/GAME.mgw" \
         --panel 1264x1680 --frames 10 2>&1) || rc=$?
 echo "$out"
 [ "$rc" -eq 0 ] || { echo "FAIL: .mgw run exited $rc"; rm -rf "$d"; exit 1; }
-echo "$out" | grep -qx "koboy: core $d/gw_libretro.so" \
+echo "$out" | grep -qx "paperds: core $d/gw_libretro.so" \
     || { echo "FAIL: .mgw did not select the gw core"; rm -rf "$d"; exit 1; }
 echo "$out" | grep -q '^presented=' \
     || { echo "FAIL: .mgw run never reached the emulator loop"; rm -rf "$d"; exit 1; }
@@ -1166,7 +1166,7 @@ out=$(SDL_VIDEODRIVER=dummy timeout 30 "$d/koboy" --rom "$d/GAME.gb" \
         --panel 1264x1680 --frames 10 2>&1) || rc=$?
 echo "$out"
 [ "$rc" -eq 0 ] || { echo "FAIL: .gb run exited $rc"; rm -rf "$d"; exit 1; }
-echo "$out" | grep -qx "koboy: core $d/gambatte_libretro.so" \
+echo "$out" | grep -qx "paperds: core $d/gambatte_libretro.so" \
     || { echo "FAIL: .gb no longer selects gambatte"; rm -rf "$d"; exit 1; }
 echo "$out" | grep -q "with a C button" \
     && { echo "FAIL: a .gb grew a third face button"; rm -rf "$d"; exit 1; }
@@ -1181,7 +1181,7 @@ out=$(SDL_VIDEODRIVER=dummy timeout 30 "$d/koboy" --rom "$d/GAME.nes" \
         --panel 1264x1680 --frames 10 2>&1) || rc=$?
 echo "$out"
 [ "$rc" -eq 0 ] || { echo "FAIL: .nes run exited $rc"; rm -rf "$d"; exit 1; }
-echo "$out" | grep -qx "koboy: core $d/fceumm_libretro.so" \
+echo "$out" | grep -qx "paperds: core $d/fceumm_libretro.so" \
     || { echo "FAIL: .nes did not select the NES core"; rm -rf "$d"; exit 1; }
 echo "$out" | grep -q "LCD layout" \
     && { echo "FAIL: a .nes was given the LCD layout"; rm -rf "$d"; exit 1; }
@@ -1194,7 +1194,7 @@ out=$(SDL_VIDEODRIVER=dummy timeout 30 "$d/koboy" --rom "$d/GAME.min" \
         --panel 1264x1680 --frames 10 2>&1) || rc=$?
 echo "$out"
 [ "$rc" -eq 0 ] || { echo "FAIL: .min run exited $rc"; rm -rf "$d"; exit 1; }
-echo "$out" | grep -qx "koboy: core $d/pokemini_libretro.so" \
+echo "$out" | grep -qx "paperds: core $d/pokemini_libretro.so" \
     || { echo "FAIL: .min did not select the Pokemon Mini core"; rm -rf "$d"; exit 1; }
 echo "$out" | grep -q "LCD layout" \
     && { echo "FAIL: a .min was given the LCD layout"; rm -rf "$d"; exit 1; }
@@ -1202,7 +1202,7 @@ echo "$out" | grep -q "LCD layout" \
 # it, both unit tested -- but main.c has to ASK, and a missed call there is
 # invisible to every unit test and shows up on the device as a Pokemon Mini
 # with no C button. The .gb and .nes runs either side are the control.
-echo "$out" | grep -qx "koboy: faceplate DMG, extra buttons: C" \
+echo "$out" | grep -qx "paperds: faceplate DMG, extra buttons: C" \
     || { echo "FAIL: a .min did not get the C button"; rm -rf "$d"; exit 1; }
 echo "ok: .min selects pokemini_libretro.so and keeps the DMG faceplate"
 
@@ -1220,7 +1220,7 @@ for pair in "GAME.ws mednafen_wswan_libretro.so" \
             --panel 1264x1680 --frames 10 2>&1) || rc=$?
     echo "$out"
     [ "$rc" -eq 0 ] || { echo "FAIL: $rom run exited $rc"; rm -rf "$d"; exit 1; }
-    echo "$out" | grep -qx "koboy: core $d/$want" \
+    echo "$out" | grep -qx "paperds: core $d/$want" \
         || { echo "FAIL: $rom did not select $want"; rm -rf "$d"; exit 1; }
     echo "$out" | grep -q "LCD layout" \
         && { echo "FAIL: $rom was given the LCD layout"; rm -rf "$d"; exit 1; }
@@ -1237,7 +1237,7 @@ rc=0
 out=$(SDL_VIDEODRIVER=dummy timeout 30 "$d/koboy" --rom "$d/GAME.ws" \
         --panel 1264x1680 --frames 10 2>&1) || rc=$?
 [ "$rc" -eq 0 ] || { echo "FAIL: .ws faceplate run exited $rc"; rm -rf "$d"; exit 1; }
-echo "$out" | grep -qx "koboy: faceplate DMG, extra buttons: L1 R1" \
+echo "$out" | grep -qx "paperds: faceplate DMG, extra buttons: L1 R1" \
     || { echo "FAIL: a .ws did not get the L1/R1 pair"; rm -rf "$d"; exit 1; }
 rc=0
 out=$(SDL_VIDEODRIVER=dummy timeout 30 "$d/koboy" --rom "$d/GAME.ngp" \
@@ -1261,7 +1261,7 @@ for pair in "GAME.a26 stella2014_libretro.so" \
             --panel 1264x1680 --frames 10 2>&1) || rc=$?
     echo "$out"
     [ "$rc" -eq 0 ] || { echo "FAIL: $rom run exited $rc"; rm -rf "$d"; exit 1; }
-    echo "$out" | grep -qx "koboy: core $d/$want" \
+    echo "$out" | grep -qx "paperds: core $d/$want" \
         || { echo "FAIL: $rom did not select $want"; rm -rf "$d"; exit 1; }
     echo "$out" | grep -q "LCD layout" \
         && { echo "FAIL: $rom was given the LCD layout"; rm -rf "$d"; exit 1; }
@@ -1281,13 +1281,13 @@ rc=0
 out=$(SDL_VIDEODRIVER=dummy timeout 30 "$d/koboy" --rom "$d/GAME.int" \
         --panel 1264x1680 --frames 10 2>&1) || rc=$?
 [ "$rc" -eq 0 ] || { echo "FAIL: .int faceplate run exited $rc"; rm -rf "$d"; exit 1; }
-echo "$out" | grep -qx "koboy: faceplate DMG, extra buttons: KEY TOP" \
+echo "$out" | grep -qx "paperds: faceplate DMG, extra buttons: KEY TOP" \
     || { echo "FAIL: a .int did not get the KEY/TOP pair"; rm -rf "$d"; exit 1; }
 rc=0
 out=$(SDL_VIDEODRIVER=dummy timeout 30 "$d/koboy" --rom "$d/GAME.col" \
         --panel 1264x1680 --frames 10 2>&1) || rc=$?
 [ "$rc" -eq 0 ] || { echo "FAIL: .col faceplate run exited $rc"; rm -rf "$d"; exit 1; }
-echo "$out" | grep -qx "koboy: faceplate DMG, extra buttons: K1 K2" \
+echo "$out" | grep -qx "paperds: faceplate DMG, extra buttons: K1 K2" \
     || { echo "FAIL: a .col did not get the K1/K2 pair"; rm -rf "$d"; exit 1; }
 for rom in GAME.a26 GAME.sms GAME.GG; do
     rc=0
@@ -1347,7 +1347,7 @@ out=$(SDL_VIDEODRIVER=dummy timeout 30 "$d/koboy" --core "$d/explicit_core.so" \
         --rom "$d/GAME.mgw" --panel 1264x1680 --frames 10 2>&1) || rc=$?
 echo "$out"
 [ "$rc" -eq 0 ] || { echo "FAIL: explicit --core run exited $rc"; rm -rf "$d"; exit 1; }
-echo "$out" | grep -qx "koboy: core $d/explicit_core.so" \
+echo "$out" | grep -qx "paperds: core $d/explicit_core.so" \
     || { echo "FAIL: --core lost to the .mgw extension"; rm -rf "$d"; exit 1; }
 echo "ok: --core beats the extension"
 
@@ -1361,11 +1361,11 @@ out=$(SDL_VIDEODRIVER=dummy timeout 30 "$d/koboy" --config "$d/explicit.ini" \
         --rom "$d/GAME.mgw" --panel 1264x1680 --frames 10 2>&1) || rc=$?
 echo "$out"
 [ "$rc" -eq 0 ] || { echo "FAIL: ini core= run exited $rc"; rm -rf "$d"; exit 1; }
-echo "$out" | grep -qx "koboy: core $d/explicit_core.so" \
+echo "$out" | grep -qx "paperds: core $d/explicit_core.so" \
     || { echo "FAIL: ini core= lost to the .mgw extension"; rm -rf "$d"; exit 1; }
 echo "ok: ini core= beats the extension"
 
-# THE UPGRADE CASE. Every koboy.ini written before choice-by-extension existed
+# THE UPGRADE CASE. Every paperds.ini written before choice-by-extension existed
 # carries a literal `core = gambatte_libretro.so`, because v1 shipped that line
 # uncommented. It records packaging, not preference, so it must NOT pin the
 # core -- otherwise a .mgw is listed and then handed to gambatte, which is the
@@ -1381,7 +1381,7 @@ out=$(SDL_VIDEODRIVER=dummy timeout 30 "$d/koboy" --config "$d/legacy.ini" \
         --rom "$d/GAME.mgw" --panel 1264x1680 --frames 10 2>&1) || rc=$?
 echo "$out"
 [ "$rc" -eq 0 ] || { echo "FAIL: legacy ini run exited $rc"; rm -rf "$d"; exit 1; }
-echo "$out" | grep -qx "koboy: core $d/gw_libretro.so" \
+echo "$out" | grep -qx "paperds: core $d/gw_libretro.so" \
     || { echo "FAIL: a stale 'core = gambatte_libretro.so' pinned the core"; rm -rf "$d"; exit 1; }
 echo "ok: a legacy ini core= does not pin the core"
 
@@ -1624,7 +1624,7 @@ out=$(KOBOY_STUB_GEOM=256x224 SDL_VIDEODRIVER=dummy timeout 30 ./build/koboy \
 echo "$out" | grep -q "LCD layout" || {
     echo "FAIL: the scripted MENU run was not in the LCD layout"
     rm -rf "$d_sc" "$mini" "$mscript"; exit 1; }
-echo "$out" | grep -q "koboy: present_divisor = 4\$" || {
+echo "$out" | grep -q "paperds: present_divisor = 4\$" || {
     echo "FAIL: MENU -> FRAMES did not cycle under the LCD layout"
     echo "$out" | grep -i "divisor"; rm -rf "$d_sc" "$mini" "$mscript"; exit 1; }
 grep -q "^present_divisor = 4\$" "$mini" || {
@@ -1706,17 +1706,17 @@ rm -rf "$d"
 gd="$(mktemp -d)"
 : > "$gd/GAME.gb"
 
-printf 'rom_dir = %s\ngray_map = value\n' "$gd" > "$gd/koboy.ini"
+printf 'rom_dir = %s\ngray_map = value\n' "$gd" > "$gd/paperds.ini"
 rc=0
-out=$(SDL_VIDEODRIVER=dummy timeout 30 ./build/koboy --config "$gd/koboy.ini" \
+out=$(SDL_VIDEODRIVER=dummy timeout 30 ./build/koboy --config "$gd/paperds.ini" \
         --core build/stub_core.so --rom "$ROM" --frames 30 2>&1) || rc=$?
 [ "$rc" -eq 0 ] || { echo "FAIL: gray_map run exited $rc"; echo "$out"; exit 1; }
 echo "$out" | grep -q "gray_map value" \
     || { echo "FAIL: gray_map = value did not reach video_create"; echo "$out"; exit 1; }
 
-printf 'rom_dir = %s\n' "$gd" > "$gd/koboy.ini"
+printf 'rom_dir = %s\n' "$gd" > "$gd/paperds.ini"
 rc=0
-out=$(SDL_VIDEODRIVER=dummy timeout 30 ./build/koboy --config "$gd/koboy.ini" \
+out=$(SDL_VIDEODRIVER=dummy timeout 30 ./build/koboy --config "$gd/paperds.ini" \
         --core build/stub_core.so --rom "$ROM" --frames 30 2>&1) || rc=$?
 [ "$rc" -eq 0 ] || { echo "FAIL: default gray_map run exited $rc"; exit 1; }
 echo "$out" | grep -q "gray_map balanced" \
@@ -1725,9 +1725,9 @@ echo "$out" | grep -q "gray_map balanced" \
 # A name nobody recognises must keep the value already set, NOT fall back to
 # entry 0 (luma) -- which is the exact mapping this setting exists to move
 # away from, so a typo must never silently reinstate it.
-printf 'rom_dir = %s\ngray_map = equal\ngray_map = nonsense\n' "$gd" > "$gd/koboy.ini"
+printf 'rom_dir = %s\ngray_map = equal\ngray_map = nonsense\n' "$gd" > "$gd/paperds.ini"
 rc=0
-out=$(SDL_VIDEODRIVER=dummy timeout 30 ./build/koboy --config "$gd/koboy.ini" \
+out=$(SDL_VIDEODRIVER=dummy timeout 30 ./build/koboy --config "$gd/paperds.ini" \
         --core build/stub_core.so --rom "$ROM" --frames 30 2>&1) || rc=$?
 [ "$rc" -eq 0 ] || { echo "FAIL: bad gray_map run exited $rc"; exit 1; }
 echo "$out" | grep -q "gray_map equal" \
@@ -2051,7 +2051,7 @@ echo "ok: MENU -> CHOOSE ROM survives a rom that cannot load"
 # ----------------------- MENU -> CHOOSE ROM ACROSS SYSTEMS, which is a crash
 # REPORTED FROM THE DEVICE: playing a GBA game, MENU -> CHOOSE ROM, picked a
 # Mega Drive game, koboy died to Nickel. The log had two "switched to" lines
-# and only ONE "koboy: core" line -- the .md was handed to gpSP, which
+# and only ONE "paperds: core" line -- the .md was handed to gpSP, which
 # executed Mega Drive data as ARM code:
 #
 #     bad jump 8000000 (8000000)
@@ -2097,16 +2097,16 @@ echo "$out" | grep -q "switched to $d_sw/roms/ZZZ.md" || {
     echo "$out"; rm -rf "$d_sw" "$sw_script"; exit 1; }
 # THE ONE THAT MATTERS. Two core lines, naming two different .so files. The
 # device's log had one, and that single missing line is the whole bug.
-ncore=$(echo "$out" | grep -c "^koboy: core /")
+ncore=$(echo "$out" | grep -c "^paperds: core /")
 [ "$ncore" -eq 2 ] || {
     echo "FAIL: $ncore core lines, wanted 2 -- the second game did not get its own core"
-    echo "$out" | grep "koboy: core"; rm -rf "$d_sw" "$sw_script"; exit 1; }
-echo "$out" | grep -qx "koboy: core $d_sw/gambatte_libretro.so" || {
+    echo "$out" | grep "paperds: core"; rm -rf "$d_sw" "$sw_script"; exit 1; }
+echo "$out" | grep -qx "paperds: core $d_sw/gambatte_libretro.so" || {
     echo "FAIL: the .gb did not open gambatte"
-    echo "$out" | grep "koboy: core"; rm -rf "$d_sw" "$sw_script"; exit 1; }
-echo "$out" | grep -qx "koboy: core $d_sw/genesis_plus_gx_libretro.so" || {
+    echo "$out" | grep "paperds: core"; rm -rf "$d_sw" "$sw_script"; exit 1; }
+echo "$out" | grep -qx "paperds: core $d_sw/genesis_plus_gx_libretro.so" || {
     echo "FAIL: the .md did not open the Mega Drive core -- THIS IS THE CRASH"
-    echo "$out" | grep "koboy: core"; rm -rf "$d_sw" "$sw_script"; exit 1; }
+    echo "$out" | grep "paperds: core"; rm -rf "$d_sw" "$sw_script"; exit 1; }
 # ...and the core was not the only stale thing. The faceplate follows the
 # extension (DMG for the Game Boy, the LCD strip for the Mega Drive) and the
 # game rect is re-resolved for the new system.
@@ -2161,9 +2161,9 @@ out=$(SDL_VIDEODRIVER=dummy timeout 30 "$d_sw/koboy" \
 echo "$out" | grep -q "chose $d_sw/roms/ZZZ.md (recent)" || {
     echo "FAIL: RECENT row 0 was not the .md the switch just recorded"
     echo "$out"; rm -rf "$d_sw" "$sw_script" "$sw_script2"; exit 1; }
-echo "$out" | grep -qx "koboy: core $d_sw/genesis_plus_gx_libretro.so" || {
+echo "$out" | grep -qx "paperds: core $d_sw/genesis_plus_gx_libretro.so" || {
     echo "FAIL: a .md started from RECENT did not open the Mega Drive core"
-    echo "$out" | grep "koboy: core"; rm -rf "$d_sw" "$sw_script" "$sw_script2"; exit 1; }
+    echo "$out" | grep "paperds: core"; rm -rf "$d_sw" "$sw_script" "$sw_script2"; exit 1; }
 rm -rf "$d_sw" "$sw_script" "$sw_script2"
 echo "ok: a .md started from the startup RECENT list gets its own core too"
 
@@ -2202,8 +2202,8 @@ out=$(SDL_VIDEODRIVER=dummy timeout 60 "$d_sw3/koboy" --rom "$d_sw3/roms/AAA.gb"
 [ "$rc" -eq 0 ] || {
     echo "FAIL: switching three times exited $rc"
     echo "$out" | tail -20; rm -rf "$d_sw3" "$sw3"; exit 1; }
-got=$(echo "$out" | grep -E "^koboy: core /" | sed "s|$d_sw3/||;s|_libretro.so||" | tr '\n' ' ')
-[ "$got" = "koboy: core gambatte koboy: core genesis_plus_gx koboy: core gambatte koboy: core genesis_plus_gx " ] || {
+got=$(echo "$out" | grep -E "^paperds: core /" | sed "s|$d_sw3/||;s|_libretro.so||" | tr '\n' ' ')
+[ "$got" = "paperds: core gambatte paperds: core genesis_plus_gx paperds: core gambatte paperds: core genesis_plus_gx " ] || {
     echo "FAIL: the four sessions did not alternate cores"
     echo "      got: $got"
     rm -rf "$d_sw3" "$sw3"; exit 1; }

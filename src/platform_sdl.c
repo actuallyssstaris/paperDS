@@ -14,6 +14,7 @@
 #include "platform_if.h"
 
 #include <SDL.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -66,7 +67,7 @@ typedef struct {
 /* ------------------------------------------------------------------ keys */
 
 /* SDL scancodes are translated to Linux evdev keycodes rather than used raw,
-   so a koboy.ini calibrated here means the same thing as one calibrated on
+   so a paperds.ini calibrated here means the same thing as one calibrated on
    the device and calib.c's power-button rejection keeps working. */
 static uint16_t sdl_to_evdev(SDL_Scancode sc)
 {
@@ -191,9 +192,34 @@ static void kb_zone_update(sdl_ctx *s, koboy_input *in, int slot, bool want,
 
 /* ------------------------------------------------------------- pump/vtable */
 
+/* Host testing only: PAPERDS_TAPS="N:x:y,N:x:y,..." presses the panel at
+   (x, y) on the Nth input poll (about one per core frame) and lets go six
+   polls later, so a headless run can walk a game's own menus. */
+static void scripted_taps(koboy_input *in)
+{
+    static int polls, n, held = -1;
+    static int at[64], tx[64], ty[64];
+    static bool parsed;
+    if (!parsed) {
+        parsed = true;
+        const char *p = getenv("PAPERDS_TAPS");
+        while (p && *p && n < 64) {
+            if (sscanf(p, "%d:%d:%d", &at[n], &tx[n], &ty[n]) == 3) n++;
+            p = strchr(p, ',');
+            if (p) p++;
+        }
+    }
+    if (!in || !n) return;
+    polls++;
+    if (held >= 0 && polls >= at[held] + 6) { touch_up(in, SLOT_MOUSE); held = -1; }
+    for (int i = 0; i < n; i++)
+        if (polls == at[i]) { touch_down(in, SLOT_MOUSE, tx[i], ty[i]); held = i; }
+}
+
 static void pump(sdl_ctx *s, koboy_input *in)
 {
     SDL_Event e;
+    scripted_taps(in);
 
     while (SDL_PollEvent(&e)) {
         switch (e.type) {
@@ -237,7 +263,7 @@ static void pump(sdl_ctx *s, koboy_input *in)
                 break;
             default:
                 /* A and B travel the hardware-key path, exactly as on the
-                   device, using whatever calibration wrote into koboy.ini. */
+                   device, using whatever calibration wrote into paperds.ini. */
                 input_feed_key(in, code, down);
                 break;
             }
@@ -319,7 +345,7 @@ static bool sdl_init(void *ctx, const koboy_config *c)
         if (f < 1.0) { win_w = (int)(s->panel_w * f); win_h = (int)(s->panel_h * f); }
     }
 
-    s->win = SDL_CreateWindow("koboy", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+    s->win = SDL_CreateWindow("paperDS", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                               win_w, win_h, SDL_WINDOW_SHOWN);
     if (!s->win) { SDL_Log("SDL_CreateWindow: %s", SDL_GetError()); goto fail; }
 
@@ -372,6 +398,44 @@ static bool sdl_blit_gray8(void *ctx, const uint8_t *px, int w, int h,
         }
     }
     return true;
+}
+
+static bool sdl_refresh(void *ctx, int x, int y, int w, int h, koboy_refresh_mode mode);
+
+/* A monitor shows colour directly. PAPERDS_COLOR_DUMP=<file> also writes the
+   whole panel as a PPM after every colour present, so a headless run can be
+   looked at. */
+static bool sdl_present_rgb32(void *ctx, const uint32_t *px, int w, int h,
+                              int stride, int x, int y, bool clean)
+{
+    sdl_ctx *s = ctx;
+    (void)clean;                      /* a monitor has one way to show colour */
+    if (!px || w <= 0 || h <= 0 || stride < w) return false;
+    if (x < 0 || y < 0 || x + w > s->panel_w || y + h > s->panel_h) return false;
+    for (int row = 0; row < h; row++)
+        for (int col = 0; col < w; col++)
+            s->argb[(size_t)(y + row) * s->panel_w + x + col] =
+                0xFF000000u | px[(size_t)row * stride + col];
+    const char *dump = getenv("PAPERDS_COLOR_DUMP");
+    if (dump && *dump) {
+        /* a "%d" in the name numbers the dumps instead of overwriting one */
+        static int dumps;
+        char name[512];
+        if (strstr(dump, "%d")) snprintf(name, sizeof name, dump, dumps++);
+        else snprintf(name, sizeof name, "%s", dump);
+        FILE *f = fopen(name, "wb");
+        if (f) {
+            fprintf(f, "P6\n%d %d\n255\n", s->panel_w, s->panel_h);
+            for (size_t i = 0; i < (size_t)s->panel_w * s->panel_h; i++) {
+                unsigned char c[3] = { (unsigned char)(s->argb[i] >> 16),
+                                       (unsigned char)(s->argb[i] >> 8),
+                                       (unsigned char)s->argb[i] };
+                fwrite(c, 1, 3, f);
+            }
+            fclose(f);
+        }
+    }
+    return sdl_refresh(ctx, x, y, w, h, KOBOY_REFRESH_FULL);
 }
 
 static bool sdl_refresh(void *ctx, int x, int y, int w, int h, koboy_refresh_mode mode)
@@ -456,6 +520,7 @@ koboy_platform *platform_sdl_create(void)
     pf->battery_percent = sdl_battery_percent;
     pf->set_wfm_policy  = sdl_set_wfm_policy;
     pf->wfm_fast_name   = sdl_wfm_fast_name;
+    pf->present_rgb32   = sdl_present_rgb32;
     return pf;
 }
 

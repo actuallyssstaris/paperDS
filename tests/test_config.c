@@ -995,7 +995,7 @@ TEST_MAIN({
         char dir[] = "/tmp/koboy_cfg_XXXXXX";
         CHECK(mkdtemp(dir) != NULL);
         char path[512];
-        snprintf(path, sizeof path, "%s/koboy.ini", dir);
+        snprintf(path, sizeof path, "%s/paperds.ini", dir);
 
         /* force_dither's built-in default is false, so blanking it and
            comparing against that default already distinguishes fixed from
@@ -1086,7 +1086,7 @@ TEST_MAIN({
         CHECK(strcmp(config_core_for_rom("BALL.mgw"), "gw_libretro.so") == 0);
         CHECK(strcmp(config_core_for_rom("BALL.MGW"), "gw_libretro.so") == 0);
         CHECK(strcmp(config_core_for_rom("BALL.Mgw"), "gw_libretro.so") == 0);
-        CHECK(strcmp(config_core_for_rom("/mnt/onboard/.adds/koboy/roms/OCTOPUS.mgw"),
+        CHECK(strcmp(config_core_for_rom("/mnt/onboard/.adds/paperds/roms/OCTOPUS.mgw"),
                      "gw_libretro.so") == 0);
 
         CHECK(strcmp(config_core_for_rom("ZELDA.gb"), "gambatte_libretro.so") == 0);
@@ -1111,7 +1111,7 @@ TEST_MAIN({
         CHECK(strcmp(config_core_for_rom("METROID.nes"), "fceumm_libretro.so") == 0);
         CHECK(strcmp(config_core_for_rom("METROID.NES"), "fceumm_libretro.so") == 0);
         CHECK(strcmp(config_core_for_rom("METROID.NeS"), "fceumm_libretro.so") == 0);
-        CHECK(strcmp(config_core_for_rom("/mnt/onboard/.adds/koboy/roms/NES/Metroid (USA).nes"),
+        CHECK(strcmp(config_core_for_rom("/mnt/onboard/.adds/paperds/roms/NES/Metroid (USA).nes"),
                      "fceumm_libretro.so") == 0);
         CHECK(strcmp(config_core_for_rom("TETRIS.min"), "pokemini_libretro.so") == 0);
         CHECK(strcmp(config_core_for_rom("TETRIS.MIN"), "pokemini_libretro.so") == 0);
@@ -1345,7 +1345,7 @@ TEST_MAIN({
                      "fbneo_libretro.so") == 0);
         CHECK(strcmp(config_core_for_rom("/roms/fbneo/mspacman.zip"),
                      "fbneo_libretro.so") == 0);
-        CHECK(strcmp(config_core_for_rom("/mnt/onboard/.adds/koboy/roms/arcade/dkong.Zip"),
+        CHECK(strcmp(config_core_for_rom("/mnt/onboard/.adds/paperds/roms/arcade/dkong.Zip"),
                      "fbneo_libretro.so") == 0);
         /* Superstring and prefix, the same guard every other row gets. */
         CHECK(strcmp(config_core_for_rom("A.zipx"), "gambatte_libretro.so") == 0);
@@ -1480,7 +1480,7 @@ TEST_MAIN({
 
     /* THE SHIPPED ini must not name a core. `core =` is what marks the choice
        explicit, and an explicit choice turns OFF the .mgw -> gw-libretro
-       routing -- so a config/koboy.ini that merely restated the gambatte
+       routing -- so a config/paperds.ini that merely restated the gambatte
        default would pin every install to gambatte with every other test in
        this file still green. It did exactly that until this check was
        written. Read from the repo-relative path DEFAULT_INI uses, so `make
@@ -1488,7 +1488,7 @@ TEST_MAIN({
        than a copy. */
     {
         config_defaults(&c);
-        CHECK(config_load(&c, "config/koboy.ini"));
+        CHECK(config_load(&c, "config/paperds.ini"));
         CHECK(!c.core_explicit);
     }
 
@@ -1526,7 +1526,7 @@ TEST_MAIN({
         CHECK(!c.core_explicit);
 
         /* THE UPGRADE CASE, not a duplicate of the "explicit" case above.
-           Every koboy.ini written before choice-by-extension carries a literal
+           Every paperds.ini written before choice-by-extension carries a literal
            `core = gambatte_libretro.so`, because v1 shipped that line
            uncommented. It records PACKAGING, not choice, so it must NOT pin
            the core -- otherwise every pre-existing install lists .mgw files
@@ -1599,7 +1599,7 @@ TEST_MAIN({
         char dir[] = "/tmp/koboy_gray_XXXXXX";
         CHECK(mkdtemp(dir) != NULL);
         char path[512];
-        snprintf(path, sizeof path, "%s/koboy.ini", dir);
+        snprintf(path, sizeof path, "%s/paperds.ini", dir);
 
         koboy_config c; config_defaults(&c);
         CHECK_EQ_INT(c.gray_map, (int)KOBOY_GRAY_DEFAULT);
@@ -1709,7 +1709,7 @@ TEST_MAIN({
         char dir[] = "/tmp/koboy_div_XXXXXX";
         CHECK(mkdtemp(dir) != NULL);
         char path[512];
-        snprintf(path, sizeof path, "%s/koboy.ini", dir);
+        snprintf(path, sizeof path, "%s/paperds.ini", dir);
 
         koboy_config c; config_defaults(&c);
         CHECK_EQ_INT(c.present_divisor, KOBOY_PRESENT_DIVISOR_DEFAULT);

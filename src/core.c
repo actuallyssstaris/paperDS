@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "core.h"
+#include "config.h"           /* PAPERDS_DNS_ALTWFC */
 #include "libretro_min.h"
 #include <dlfcn.h>
 #include <errno.h>
@@ -73,6 +74,31 @@ struct koboy_core {
    exactly one core at a time. */
 static koboy_core *g_active;
 
+/* DS layout, answered through desmume_screens_layout; g_vars_changed is the
+   GET_VARIABLE_UPDATE flag that makes the core re-read it. */
+static int  g_nds_screens;
+static bool g_vars_changed;
+void core_set_nds_screens(int mode)
+{
+    if (mode < 0 || mode > 2) mode = 0;
+    if (mode != g_nds_screens) g_vars_changed = true;
+    g_nds_screens = mode;
+}
+
+/* Online play (desmume_online / desmume_wfc_dns): applied live through the
+   same update flag; the core switches its wifi clock on the running game. */
+static bool g_nds_online;
+static char g_wfc_dns[64] = PAPERDS_DNS_ALTWFC;
+void core_set_nds_online(bool on, const char *dns)
+{
+    if (on != g_nds_online) g_vars_changed = true;
+    g_nds_online = on;
+    if (dns && *dns && strcmp(dns, g_wfc_dns)) {
+        snprintf(g_wfc_dns, sizeof g_wfc_dns, "%s", dns);
+        g_vars_changed = true;
+    }
+}
+
 /* Shared by core_load_rom's initial query and SET_SYSTEM_AV_INFO: both hand
    over a FULL retro_game_geometry (unlike SET_GEOMETRY's partial update), so
    both apply "0 means same as base" and trust the numbers outright rather
@@ -98,6 +124,10 @@ static bool env_cb(unsigned cmd, void *data)
     case RETRO_ENVIRONMENT_GET_CAN_DUPE:
         *(bool *)data = true;              /* a NULL frame means "unchanged" */
         return true;
+    case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
+        *(bool *)data = g_vars_changed;
+        g_vars_changed = false;
+        return true;
     case RETRO_ENVIRONMENT_GET_AUDIO_VIDEO_ENABLE:
         *(int *)data = 1;                  /* video on, audio off: v1 has no audio */
         return true;
@@ -119,7 +149,10 @@ static bool env_cb(unsigned cmd, void *data)
            whole game rect), jit on, frameskip 3: e-ink shows ~6 fps, rendering more is wasted */
         if (!strcmp(v->key, "desmume_pointer_type"))    { v->value = "touch"; return true; }
         if (!strcmp(v->key, "desmume_pointer_mouse"))   { v->value = "enabled"; return true; }
-        if (!strcmp(v->key, "desmume_screens_layout"))  { v->value = "top/bottom"; return true; }
+        if (!strcmp(v->key, "desmume_screens_layout"))  {
+            static const char *const lay[] = { "top/bottom", "top only", "bottom only" };
+            v->value = lay[g_nds_screens]; return true;
+        }
         if (!strcmp(v->key, "desmume_screens_gap"))     { v->value = "0"; return true; }
         if (!strcmp(v->key, "desmume_cpu_mode"))        { v->value = "jit"; return true; }
         if (!strcmp(v->key, "desmume_frameskip"))       { v->value = "3"; return true; }
@@ -131,6 +164,8 @@ static bool env_cb(unsigned cmd, void *data)
         if (!strcmp(v->key, "desmume_internal_resolution")) { v->value = "256x192"; return true; }
         if (!strcmp(v->key, "desmume_gfx_edgemark"))    { v->value = "disabled"; return true; }
         if (!strcmp(v->key, "desmume_load_to_memory"))  { v->value = "disabled"; return true; }
+        if (!strcmp(v->key, "desmume_online"))  { v->value = g_nds_online ? "enabled" : "disabled"; return true; }
+        if (!strcmp(v->key, "desmume_wfc_dns")) { v->value = g_wfc_dns; return true; }
         /* PokeMini renders its 96x64 panel through an INTERNAL upscaler,
            default 4x, and bakes a "Dot Matrix" LCD filter in at any scale
            above 1. Both are wrong here, MEASURED:

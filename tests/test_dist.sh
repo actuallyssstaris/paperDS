@@ -13,7 +13,7 @@
 # guarded deleted; two of them were in this file.
 set -e
 
-SH="${1:-scripts/koboy.sh}"
+SH="${1:-scripts/paperds.sh}"
 [ -f "$SH" ] || { echo "FAIL: no launcher at $SH"; exit 1; }
 
 # The packaging half needs the ARM cross toolchain (see docs/cross-compiling.md);
@@ -80,16 +80,19 @@ if [ -z "$1" ] && [ -z "$SKIPPED" ]; then
     # which is three parsers for a five-character string.
     V=$(tr -d '[:space:]' < VERSION 2>/dev/null)
     [ -n "$V" ] || { echo "FAIL: cannot read ./VERSION"; exit 1; }
-    Z="dist/koboy-$V.zip"
+    Z="dist/paperds-$V.zip"
     [ -f "$Z" ] || { echo "FAIL: make dist produced no $Z"; exit 1; }
 
-    # Nothing may install outside .adds/koboy: no root, no brick risk. The
-    # ONE exception is KOBOY-INSTALL.md, an inert note at the drive root --
+    # Nothing may install outside .adds/paperds: no root, no brick risk. The
+    # ONE exception is PAPERDS-INSTALL.md, an inert note at the drive root --
     # named here rather than allowed by a wildcard, so a SECOND stray file
     # still fails this. It is why the two greps below are separate: the first
     # is the safety property, the second is the reason the exception exists.
-    if unzip -Z1 "$Z" | grep -v '^\.adds/koboy/' | grep -v '^KOBOY-INSTALL\.md$'; then
-        echo "FAIL: zip writes outside .adds/koboy/"; exit 1
+    # Second exception: the NickelMenu entry, so a fresh install shows up in
+    # the menu without a manual copy. Exactly that file and its folder.
+    if unzip -Z1 "$Z" | grep -v '^\.adds/paperds/' | grep -v '^PAPERDS-INSTALL\.md$' \
+         | grep -v '^\.adds/nm/$' | grep -v '^\.adds/nm/paperds$'; then
+        echo "FAIL: zip writes outside .adds/paperds/"; exit 1
     fi
     # ...and the archive must not LOOK empty. Every payload path begins with
     # `.adds`, which Linux file managers, Finder and Explorer all hide, so
@@ -104,8 +107,8 @@ if [ -z "$1" ] && [ -z "$SKIPPED" ]; then
     if [ -z "$(unzip -Z1 "$Z" | cut -d/ -f1 | grep -v '^\.')" ]; then
         echo "FAIL: every top-level entry is hidden; the zip looks empty"; exit 1
     fi
-    if ! unzip -p "$Z" KOBOY-INSTALL.md | grep -q 'root'; then
-        echo "FAIL: KOBOY-INSTALL.md missing or does not say where to extract"; exit 1
+    if ! unzip -p "$Z" PAPERDS-INSTALL.md | grep -q 'root'; then
+        echo "FAIL: PAPERDS-INSTALL.md missing or does not say where to extract"; exit 1
     fi
     if unzip -Z1 "$Z" | grep -q 'KoboRoot'; then
         echo "FAIL: ships a KoboRoot.tgz"; exit 1
@@ -119,25 +122,25 @@ if [ -z "$1" ] && [ -z "$SKIPPED" ]; then
     # The failure is silent by construction: a listed .gba loads nothing and
     # says "cannot open core", which reads as a broken emulator. When a core
     # is added to the Makefile, it goes here in the same commit.
-    for f in .adds/koboy/koboy .adds/koboy/koboy-probe .adds/koboy/koboy.sh \
-             .adds/koboy/koboy.ini .adds/koboy/gambatte_libretro.so \
-             .adds/koboy/gw_libretro.so \
-             .adds/koboy/fceumm_libretro.so \
-             .adds/koboy/pokemini_libretro.so \
-             .adds/koboy/mednafen_wswan_libretro.so \
-             .adds/koboy/race_libretro.so \
-             .adds/koboy/stella2014_libretro.so \
-             .adds/koboy/gearcoleco_libretro.so \
-             .adds/koboy/freeintv_libretro.so \
-             .adds/koboy/genesis_plus_gx_libretro.so \
-             .adds/koboy/snes9x2005_libretro.so \
-             .adds/koboy/mednafen_pce_fast_libretro.so \
-             .adds/koboy/gpsp_libretro.so \
-             .adds/koboy/fbneo_libretro.so \
-             .adds/koboy/nm-koboy .adds/koboy/kfmon-koboy.ini \
-             .adds/koboy/README.md .adds/koboy/TESTED.md \
-             .adds/koboy/README-fbneo.txt \
-             .adds/koboy/roms/README.txt; do
+    for f in .adds/paperds/paperds .adds/paperds/paperds-probe .adds/paperds/paperds.sh \
+             .adds/paperds/paperds.ini .adds/paperds/gambatte_libretro.so \
+             .adds/paperds/gw_libretro.so \
+             .adds/paperds/fceumm_libretro.so \
+             .adds/paperds/pokemini_libretro.so \
+             .adds/paperds/mednafen_wswan_libretro.so \
+             .adds/paperds/race_libretro.so \
+             .adds/paperds/stella2014_libretro.so \
+             .adds/paperds/gearcoleco_libretro.so \
+             .adds/paperds/freeintv_libretro.so \
+             .adds/paperds/genesis_plus_gx_libretro.so \
+             .adds/paperds/snes9x2005_libretro.so \
+             .adds/paperds/mednafen_pce_fast_libretro.so \
+             .adds/paperds/gpsp_libretro.so \
+             .adds/paperds/fbneo_libretro.so \
+             .adds/paperds/nm-paperds .adds/paperds/kfmon-paperds.ini \
+             .adds/paperds/README.md .adds/paperds/TESTED.md \
+             .adds/paperds/README-fbneo.txt \
+             .adds/paperds/roms/README.txt; do
         unzip -Z1 "$Z" | grep -qx "$f" || { echo "FAIL: missing $f"; exit 1; }
     done
 
@@ -181,9 +184,9 @@ if [ -z "$1" ] && [ -z "$SKIPPED" ]; then
     # whose files are accepted but never mentioned is a system nobody knows
     # to copy anything for. Extracted and read, not assumed from the Makefile.
     rd=$(mktemp -d)
-    unzip -qo "$Z" .adds/koboy/roms/README.txt -d "$rd"
+    unzip -qo "$Z" .adds/paperds/roms/README.txt -d "$rd"
     for ext in .gb .gbc .gba .mgw .nes .min .ws .wsc .ngp .ngc .a26 .col .int .sms .gg .zip; do
-        grep -qF -- "$ext" "$rd/.adds/koboy/roms/README.txt" \
+        grep -qF -- "$ext" "$rd/.adds/paperds/roms/README.txt" \
             || { echo "FAIL: roms/README.txt does not mention $ext"; rm -rf "$rd"; exit 1; }
     done
     # The BIOS instruction is the only thing standing between a user and a
@@ -191,7 +194,7 @@ if [ -z "$1" ] && [ -z "$SKIPPED" ]; then
     # so it is asserted by NAME. A README that lists the extensions but not
     # the files is a README that makes two of the eleven systems look broken.
     for f in colecovision.rom exec.bin grom.bin; do
-        grep -qF -- "$f" "$rd/.adds/koboy/roms/README.txt" \
+        grep -qF -- "$f" "$rd/.adds/paperds/roms/README.txt" \
             || { echo "FAIL: roms/README.txt does not name $f"; rm -rf "$rd"; exit 1; }
     done
     # THE ARCADE CORE IS 39 MB OF A ~40 MB INSTALL, and this asserts that the
@@ -202,7 +205,7 @@ if [ -z "$1" ] && [ -z "$SKIPPED" ]; then
     # "where do I get this" to "what is all this space and can I have it
     # back". A vague "you can delete the arcade core" would not do: the user
     # is looking at a directory of .so files and needs the name.
-    grep -qF -- "fbneo_libretro.so" "$rd/.adds/koboy/roms/README.txt" \
+    grep -qF -- "fbneo_libretro.so" "$rd/.adds/paperds/roms/README.txt" \
         || { echo "FAIL: roms/README.txt lists .zip but never names fbneo_libretro.so, the file that can be deleted"; rm -rf "$rd"; exit 1; }
     rm -rf "$rd"
 
@@ -265,7 +268,7 @@ if [ -z "$1" ] && [ -z "$SKIPPED" ]; then
     # These three assertions outlived the archive they were written for. They
     # used to run against `make fbneo-dist`'s own README inside a second zip;
     # arcade now ships in the one package and the same text ships as
-    # .adds/koboy/README-fbneo.txt, so the assertions moved rather than went.
+    # .adds/paperds/README-fbneo.txt, so the assertions moved rather than went.
     # Each guards a failure that looks exactly like a broken emulator:
     #
     #   the FBNeo version   an arcade romset is version-matched, and a set
@@ -280,16 +283,16 @@ if [ -z "$1" ] && [ -z "$SKIPPED" ]; then
     #                       the core looks in an `fbneo` SUBdirectory that
     #                       does not exist until somebody makes it
     rdf=$(mktemp -d)
-    unzip -qo "$Z" .adds/koboy/README-fbneo.txt -d "$rdf"
-    grep -qF -- "1.0.0.03" "$rdf/.adds/koboy/README-fbneo.txt" \
+    unzip -qo "$Z" .adds/paperds/README-fbneo.txt -d "$rdf"
+    grep -qF -- "1.0.0.03" "$rdf/.adds/paperds/README-fbneo.txt" \
         || { echo "FAIL: arcade README does not state the FBNeo version the set must match"; rm -rf "$rdf"; exit 1; }
-    grep -qF -- "hiscore.dat" "$rdf/.adds/koboy/README-fbneo.txt" \
+    grep -qF -- "hiscore.dat" "$rdf/.adds/paperds/README-fbneo.txt" \
         || { echo "FAIL: arcade README does not name hiscore.dat"; rm -rf "$rdf"; exit 1; }
-    grep -qF -- ".adds/koboy/fbneo/" "$rdf/.adds/koboy/README-fbneo.txt" \
+    grep -qF -- ".adds/paperds/fbneo/" "$rdf/.adds/paperds/README-fbneo.txt" \
         || { echo "FAIL: arcade README does not say where hiscore.dat goes"; rm -rf "$rdf"; exit 1; }
     # And the size lever, by filename, in the file a user reads when they are
     # looking at the koboy directory rather than at roms/.
-    grep -qF -- "fbneo_libretro.so" "$rdf/.adds/koboy/README-fbneo.txt" \
+    grep -qF -- "fbneo_libretro.so" "$rdf/.adds/paperds/README-fbneo.txt" \
         || { echo "FAIL: arcade README never names the file that can be deleted"; rm -rf "$rdf"; exit 1; }
     rm -rf "$rdf"
     echo "ok: arcade instructions"
@@ -302,12 +305,12 @@ fi
 # appears in it. Both rules come from the two vacuous assertions this section
 # replaces:
 #
-#   for v in PLATFORM PRODUCT NICKEL_HOME; do grep -q "$v" scripts/koboy.sh; done
-#     koboy.sh carries a 60-line comment explaining the environment gate, and
+#   for v in PLATFORM PRODUCT NICKEL_HOME; do grep -q "$v" scripts/paperds.sh; done
+#     paperds.sh carries a 60-line comment explaining the environment gate, and
 #     that comment names all three variables. Gutting the real gate down to one
 #     variable -- or deleting it outright -- still matched all three greps.
 #
-#   grep -q 'fbdepth -d' scripts/koboy.sh
+#   grep -q 'fbdepth -d' scripts/paperds.sh
 #     satisfied by the FORWARD switch to 8bpp (`fbdepth -d 8`) further down the
 #     file, so deleting the depth restore from restore() still passed.
 strip_comments() { grep -v '^[[:space:]]*#'; }

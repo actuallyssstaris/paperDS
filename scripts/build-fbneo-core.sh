@@ -59,7 +59,7 @@
 # user found the other download all cost more than they saved.
 #
 # The size is now the OWNER'S choice instead of the packager's: deleting
-# .adds/koboy/fbneo_libretro.so reclaims 41 MB on the card and costs arcade
+# .adds/paperds/fbneo_libretro.so reclaims 41 MB on the card and costs arcade
 # support and nothing else. The generated roms/README.txt and README-fbneo.txt
 # both say so by filename. tests/test_dist.sh asserts the core IS in the
 # package, that it has real bytes in it, and that the package stays under a

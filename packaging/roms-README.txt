@@ -50,7 +50,7 @@ Advance included: its core carries an open-source BIOS inside it.
 ARCADE IS INCLUDED, AND IT IS THE BIG FILE. fbneo_libretro.so is
 41 MB of the 61 MB this package unpacks to -- every other core put
 together is 18 MB, and most of those are under 3. If you
-have no arcade romset, DELETE .adds/koboy/fbneo_libretro.so and
+have no arcade romset, DELETE .adds/paperds/fbneo_libretro.so and
 you get that space back; nothing else needs it and no other
 system stops working. Keep it and .zip files in this directory
 run. README-fbneo.txt, beside the koboy binary, has the rest --

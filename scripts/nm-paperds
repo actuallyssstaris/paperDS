@@ -11,5 +11,5 @@
 #
 # Launching from here is not a convenience, it is a requirement: the spawned
 # process inherits Nickel's environment, which is the only safe way to restart
-# Nickel afterwards. koboy refuses to run without it -- see scripts/koboy.sh.
-menu_item : main : koboy : cmd_spawn : quiet : exec /mnt/onboard/.adds/koboy/koboy.sh
+# Nickel afterwards. koboy refuses to run without it -- see scripts/paperds.sh.
+menu_item : main : paperDS : cmd_spawn : quiet : exec /mnt/onboard/.adds/paperds/paperds.sh

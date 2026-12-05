@@ -21,7 +21,7 @@
  * WHY WALL TIME AND NOT CPU TIME. The device runs this over ssh with Nickel
  * still up, so the number a player experiences includes whatever else the
  * machine is doing. CLOCK_MONOTONIC is what koboy's own src/stats.c times
- * with, so the figures here are directly comparable to a koboy.log `stages`
+ * with, so the figures here are directly comparable to a paperds.log `stages`
  * line -- which is the only reason a host figure can be scaled into a device
  * one at all.
  *

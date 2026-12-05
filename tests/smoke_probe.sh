@@ -12,7 +12,7 @@ set -e
 : "${DEV:?set DEV=<device-ip>}"
 R="ssh root@$DEV"
 
-$R 'cd /mnt/onboard/.adds/koboy && ./koboy-probe --coexist'
+$R 'cd /mnt/onboard/.adds/paperds && ./koboy-probe --coexist'
 out=$($R 'cat /mnt/onboard/koboy-probe-*.txt')
 echo "$out"
 

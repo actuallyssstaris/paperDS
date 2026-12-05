@@ -46,6 +46,10 @@ uint8_t *core_sram(koboy_core *c, size_t *len);
 
 /* The pixel format the core settled on via SET_PIXEL_FORMAT. */
 koboy_pixfmt core_pixfmt(const koboy_core *c);
+/* DS screen layout: 0 both, 1 top only, 2 bottom only. Takes effect on the
+   next frame: the core sees GET_VARIABLE_UPDATE and re-announces geometry. */
+void core_set_nds_screens(int mode);
+void core_set_nds_online(bool on, const char *dns);
 
 /* Geometry: base is what the core renders NOW, max the upper bound any single
    video_refresh frame reports without first calling SET_GEOMETRY or
@@ -94,7 +98,7 @@ bool core_get_geometry(const koboy_core *c, int *base_w, int *base_h,
    deliberately UNVALIDATED: what counts as plausible is pacing policy
    (pacer_frame_us_from_fps), and main.c logs the raw number beside the
    microseconds it resolved to so a wrong-speed report is diagnosable from
-   koboy.log. */
+   paperds.log. */
 uint32_t core_display_aspect(const koboy_core *c);
 double   core_fps(const koboy_core *c);
 
