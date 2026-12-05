@@ -74,8 +74,18 @@ static void on_signal(int sig) { (void)sig; koboy_stop = 1; }
 
 /* set by the frame callback each time the core emits a frame */
 static const void *g_frame; static unsigned g_fw, g_fh; static size_t g_fpitch;
+/* A NULL (dupe) frame keeps the last real one instead of clearing it. A core
+   with its own frameskip (desmume) emits a real frame every Nth call, and if
+   that cadence lines up with present_divisor the presents only ever see the
+   NULLs -- nothing is drawn at all. g_fresh says a real frame arrived since
+   the last present. */
+static bool g_fresh;
 static void on_frame(void *ud, const void *d, unsigned w, unsigned h, size_t pitch)
-{ (void)ud; g_frame = d; g_fw = w; g_fh = h; g_fpitch = pitch; }
+{
+    (void)ud;
+    if (!d) return;
+    g_frame = d; g_fw = w; g_fh = h; g_fpitch = pitch; g_fresh = true;
+}
 
 static uint16_t on_input(void *ud) { return input_state((koboy_input *)ud)->buttons; }
 
@@ -1349,7 +1359,6 @@ int main(int argc, char **argv)
         uint64_t delay = pacer_delay_us(&pace, pf->now_us(pf->ctx));
         if (delay) usleep((useconds_t)delay);
 
-        g_frame = NULL;
         uint64_t t0 = pf->now_us(pf->ctx);
         core_run_frame(core);
         stats_add(&stats, KOBOY_STAGE_CORE, pf->now_us(pf->ctx) - t0);
@@ -1488,10 +1497,12 @@ int main(int argc, char **argv)
            never misses one. */
         koboy_rect rects[KOBOY_MAX_RECTS];
         t0 = pf->now_us(pf->ctx);
-        int nrects = video_submit_rects(vid, g_frame, (int)g_fw, (int)g_fh,
+        int nrects = video_submit_rects(vid, g_fresh ? g_frame : NULL,
+                                        (int)g_fw, (int)g_fh,
                                         g_fpitch, core_pixfmt(core),
                                         cfg.refresh_fixed_tiles,
                                         rects, KOBOY_MAX_RECTS);
+        g_fresh = false;
         stats_add(&stats, KOBOY_STAGE_SUBMIT, pf->now_us(pf->ctx) - t0);
 
         /* Keep the LCD layout's touch->pointer normalisation on the pixels the
