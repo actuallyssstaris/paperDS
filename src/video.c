@@ -524,7 +524,17 @@ struct koboy_video {
        (video_set_aspect). 0 makes the square path below byte for byte the one
        that existed before the Atari 2600 arrived. */
     uint32_t dar;
+    /* A row of the reserved rect no dirty rect may cross, or 0 for none
+       (video_set_split). The DS's two screens: without it a change on each
+       screen merges into one box spanning both, and the panel redraws the
+       untouched screen too. */
+    int      split_y;
 };
+
+void video_set_split(koboy_video *v, int y)
+{
+    if (v) v->split_y = y;
+}
 
 /* Contract in video.h, including why the deadband matters. */
 uint32_t video_pixel_aspect(uint32_t display_aspect, int frame_w, int frame_h)
@@ -1034,8 +1044,23 @@ int video_submit_rects(koboy_video *v, const void *src, int src_w, int src_h,
        leaves the uncovered remainder exactly as it was in both cur and on the
        panel -- ghosting-adjacent but not incorrect: nothing asked it to
        change. */
-    int n = video_split_dirty(v->prev, v->cur, v->p.game_w, v->p.game_h, v->stride,
+    int n, sy = v->split_y;
+    if (sy > 0 && sy < v->p.game_h && max_out >= 2) {
+        /* each half diffed on its own, so no rect crosses the split. The
+           halves share max_out; the top may use what the bottom does not. */
+        int half = max_out / 2;
+        n = video_split_dirty(v->prev, v->cur, v->p.game_w, sy, v->stride,
+                              fixed_tiles, out, max_out - half);
+        size_t off = (size_t)sy * (size_t)v->stride;
+        int nb = video_split_dirty(v->prev + off, v->cur + off, v->p.game_w,
+                                   v->p.game_h - sy, v->stride, fixed_tiles,
+                                   out + n, max_out - n);
+        for (int i = n; i < n + nb; i++) out[i].y += sy;
+        n += nb;
+    } else {
+        n = video_split_dirty(v->prev, v->cur, v->p.game_w, v->p.game_h, v->stride,
                               fixed_tiles, out, max_out);
+    }
     /* cur is what the caller blits; prev becomes the next diff's baseline.
        When nothing changed the buffers already match. */
     if (n > 0) memcpy(v->prev, v->cur, (size_t)v->stride * (size_t)v->p.game_h);

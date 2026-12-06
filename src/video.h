@@ -285,6 +285,10 @@ void video_invalidate(koboy_video *v);
    rect would offset every touch by the centring margin. */
 void video_frame_rect(const koboy_video *v, koboy_rect *out);
 
+/* A row (reserved-rect coordinates) no rect from video_submit_rects may
+   cross; 0 turns it off. Set per frame for the DS's two screens. */
+void video_set_split(koboy_video *v, int y);
+
 const uint8_t *video_buffer(const koboy_video *v);
 int            video_stride(const koboy_video *v);
 #endif

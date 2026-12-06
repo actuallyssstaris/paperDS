@@ -30,6 +30,15 @@ so if the archive looks empty in your file manager, that is normal.
 The power button quits back to the Kobo home screen. A log of the last session
 is written to `.adds/paperds/paperds.log`.
 
+## Updating
+
+With the Kobo's wifi on, open NickelMenu and tap **paperDS update**. If a
+newer release is out, it downloads in the background; tap the entry again to
+see progress. Your `paperds.ini` is kept (the new default is saved beside it as
+`paperds.ini.new`), and saves, ROMs and BIOS files are never touched. The
+download is checked against the release's checksum before anything is
+replaced.
+
 You can delete this file after installing.
 
 ## DS options (in-game MENU)

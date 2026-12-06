@@ -71,6 +71,9 @@ jobs:
       - name: Packaging and launcher contract
         run: bash tests/test_dist.sh
 
+      - name: Updater
+        run: sh tests/test_update.sh
+
       # Nothing in the repository may be a ROM, a BIOS or a core save file.
       # .gitignore covers all of it, but an ignore rule only helps for a file
       # nobody has already committed -- five had been, before this existed.

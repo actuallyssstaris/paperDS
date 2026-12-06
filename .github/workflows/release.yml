@@ -436,8 +436,11 @@ jobs:
           # release notification email carry, and "REWRITE THE TOP HALF BEFORE
           # YOU TAG" is not addressed to the person downloading a build.
           sed '/<!--/,/-->/d' .github/RELEASE-NOTES.md > "$RUNNER_TEMP/notes.md"
+          # the .sha256 is what the on-device updater checks the zip against
+          (cd dist && sha256sum "paperds-$v.zip" > "paperds-$v.zip.sha256")
           gh release create "${GITHUB_REF#refs/tags/}" \
-            --title "koboy $v" \
+            --title "paperDS $v" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             "dist/paperds-$v.zip#paperDS $v" \
-            "dist/koboy-probe-$v.zip#koboy-probe $v (device profiler only)"
+            "dist/paperds-$v.zip.sha256#paperds-$v.zip.sha256" \
+            "dist/paperds-probe-$v.zip#paperds-probe $v (device profiler only)"

@@ -1597,6 +1597,19 @@ int main(int argc, char **argv)
             }
         }
 
+        /* DS with both screens: no rect may span the two, so a change on one
+           screen never redraws the other. The fit rect is last frame's, which
+           is where this frame lands too unless the geometry moved. */
+        {
+            int split = 0;
+            if (cfg.nds_screens == 0 && g_fh > 0 && is_nds(cfg.rom_path)) {
+                koboy_rect fr;
+                video_frame_rect(vid, &fr);
+                if (fr.h > 0) split = fr.y + fr.h / 2;
+            }
+            video_set_split(vid, split);
+        }
+
         koboy_rect rects[KOBOY_MAX_RECTS];
         t0 = pf->now_us(pf->ctx);
         int nrects = video_submit_rects(vid, g_fresh ? g_frame : NULL,

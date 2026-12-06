@@ -11,7 +11,7 @@
 
      Markdown, rendered by GitHub. This comment does not show. -->
 
-**paperDS 0.1.0** — first release. Nintendo DS on a Kobo Clara Colour, in black and white.
+**paperDS 0.1.1** — first release. Nintendo DS on a Kobo Clara Colour, in black and white.
 
 ## What's in it
 
@@ -22,6 +22,8 @@
 - **MENU → ONLINE**: Nintendo WFC through a revival service. The row cycles OFF → ALTWFC → WIIMMFI (KAERU), and any other server goes in `wfc_dns`. A small NAT built into paperDS handles the DS's networking, so it needs no root and no extra libraries. Mario Kart DS logs in to AltWFC (tested). Each Kobo gets its own DS MAC address and keeps its WFC ID, so your friend code stays the same between sessions. Off by default because wifi emulation costs speed.
 - Fixed a desmume bug that corrupted the last byte of every odd-length wifi packet. It broke DNS, among other things.
 - Your own `bios7.bin` + `bios9.bin` in `.adds/paperds/` are picked up when present. Not required, and none ship.
+- With both DS screens shown, each one refreshes on its own, so a change on one screen no longer redraws the other.
+- **NickelMenu → paperDS update** checks GitHub for a newer release and installs it in the background. It keeps your ini and verifies the download first.
 - The other systems from koboy still work.
 
 ## Known limits

@@ -375,6 +375,8 @@ dist: kobo $(CORE_SO) $(CORE_GW_SO) $(CORE_NES_SO) $(CORE_PM_SO) $(CORE_WS_SO) $
 	rm -rf build/pkg && mkdir -p build/pkg/.adds/paperds
 	cp build/koboy-arm           build/pkg/.adds/paperds/paperds
 	cp scripts/paperds.sh          build/pkg/.adds/paperds/
+	cp scripts/paperds-update.sh   build/pkg/.adds/paperds/
+	cp VERSION                     build/pkg/.adds/paperds/VERSION
 	cp scripts/nm-paperds          build/pkg/.adds/paperds/
 	mkdir -p build/pkg/.adds/nm && cp scripts/nm-paperds build/pkg/.adds/nm/paperds
 	cp scripts/kfmon-paperds.ini   build/pkg/.adds/paperds/
@@ -406,7 +408,7 @@ dist: kobo $(CORE_SO) $(CORE_GW_SO) $(CORE_NES_SO) $(CORE_PM_SO) $(CORE_WS_SO) $
 	else \
 	    echo "dist: no build/koboy-probe-arm, skipping the probe"; \
 	fi
-	chmod +x build/pkg/.adds/paperds/paperds build/pkg/.adds/paperds/paperds.sh
+	chmod +x build/pkg/.adds/paperds/paperds build/pkg/.adds/paperds/paperds.sh build/pkg/.adds/paperds/paperds-update.sh
 	# The browser needs somewhere to look. zip -qrD (below) omits directory
 	# entries entirely, so an empty roms/ would just not be in the archive and
 	# the browser's first run would report a missing directory -- the

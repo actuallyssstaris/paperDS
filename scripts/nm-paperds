@@ -13,3 +13,8 @@
 # process inherits Nickel's environment, which is the only safe way to restart
 # Nickel afterwards. koboy refuses to run without it -- see scripts/paperds.sh.
 menu_item : main : paperDS : cmd_spawn : quiet : exec /mnt/onboard/.adds/paperds/paperds.sh
+#
+# The updater: cmd_output shows what the script prints. It returns within
+# NickelMenu's time limit and downloads in the background, so tap it again to
+# see progress (scripts/paperds-update.sh).
+menu_item : main : paperDS update : cmd_output : 9000 : /bin/sh /mnt/onboard/.adds/paperds/paperds-update.sh

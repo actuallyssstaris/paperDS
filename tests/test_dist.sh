@@ -137,6 +137,8 @@ if [ -z "$1" ] && [ -z "$SKIPPED" ]; then
              .adds/paperds/mednafen_pce_fast_libretro.so \
              .adds/paperds/gpsp_libretro.so \
              .adds/paperds/fbneo_libretro.so \
+             .adds/paperds/desmume2015_libretro.so \
+             .adds/paperds/paperds-update.sh .adds/paperds/VERSION \
              .adds/paperds/nm-paperds .adds/paperds/kfmon-paperds.ini \
              .adds/paperds/README.md .adds/paperds/TESTED.md \
              .adds/paperds/README-fbneo.txt \
